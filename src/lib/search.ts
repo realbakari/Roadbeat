@@ -17,7 +17,7 @@ import { brandedName } from './fuelBrands'
 import { cameraKey } from './geo'
 import { townTitle, type Locality } from './locality'
 import type { NewsStory } from './newsStories'
-import { lineSlug } from './transitLines'
+import { lineSlug, lineTitle } from './transitLines'
 
 // One search over everything the app has loaded, for the header. It matches
 // each item's published name and place fields, whole words only, and opens
@@ -183,7 +183,7 @@ export function searchIndex(s: SearchSources): SearchEntry[] {
     const r = e.properties.road_summary
     add('event', eventTitle(e), join(e.properties.event_type, eventPlace(e)), `event/${e.properties.id}`, r?.road_name ?? '', [r?.locality, r?.local_government_area, r?.district])
   }
-  for (const l of s.lines ?? []) add('line', l.name, join(MODE_LABEL[l.mode], l.status && `Status: ${l.status}`), `transit/line/${lineSlug(l)}`, l.name)
+  for (const l of s.lines ?? []) add('line', lineTitle(l), join(MODE_LABEL[l.mode], l.status && `Status: ${l.status}`), `transit/line/${lineSlug(l)}`, lineTitle(l))
   if (s.stops) {
     for (const st of s.stops.all()) {
       // Platforms are reached through their station.

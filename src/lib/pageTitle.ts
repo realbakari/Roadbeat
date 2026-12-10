@@ -40,7 +40,7 @@ export function pageTitle(
   if (sel.news != null) return of(sel.news ? 'News report' : 'Queensland news')
   const t = sel.transit
   if (t) {
-    if (t.kind === 'line') return of(t.name)
+    if (t.kind === 'line') return of(t.route ? `${t.route} ${t.name}` : t.name)
     if (t.kind === 'route') return of(`Route ${t.code}`)
     if (t.kind === 'stop') return of(names.stop ?? 'Stop')
     if (t.kind === 'alert') return of('Service alert')

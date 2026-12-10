@@ -16,6 +16,7 @@ describe('pageTitle', () => {
 
   it('names transit views', () => {
     expect(pageTitle(parseHash('#transit/line/train/T1%20Caboolture'), {}, base)).toBe('T1 Caboolture · Roadbeat')
+    expect(pageTitle(parseHash('#transit/line/bus/Browns%20Plains%20-%20City%20Rocket@142'), {}, base)).toBe('142 Browns Plains - City Rocket · Roadbeat')
     expect(pageTitle(parseHash('#transit/stop/SEQ/place_censta'), { stop: 'Central station' }, base)).toBe('Central station · Roadbeat')
     expect(pageTitle(parseHash('#transit'), {}, base)).toBe('Public transport · Roadbeat')
   })

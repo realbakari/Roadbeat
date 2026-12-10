@@ -29,7 +29,7 @@ import { departuresAt, stopHref, type Departure } from '../lib/departures'
 import { minutesUntil } from '../lib/timeFormat'
 import { DelayChip } from './Realtime'
 import { SavedTrips } from './SavedTrips'
-import { lineMatcher, lineSlug } from '../lib/transitLines'
+import { lineMatcher, lineSlug, lineTitle } from '../lib/transitLines'
 import { readableTextOn } from '../lib/routeColor'
 import { REGION_NAMES } from '../lib/transitRegions'
 import { regionalRoutes, searchRoutes } from '../lib/regionalRoutes'
@@ -157,7 +157,7 @@ export function TransitSearch({
     if (!q || !lines) return []
     return lines
       .filter((l) => {
-        if (norm(l.name).includes(q)) return true
+        if (norm(lineTitle(l)).includes(q)) return true
         const m = /^[a-z]?\d+[a-z]?$/.test(q) ? lineMatcher(l) : null
         return !!m && m(q.toUpperCase())
       })
@@ -189,14 +189,14 @@ export function TransitSearch({
               {lineHits.map((l) => {
                 const I = MODE_ICON[l.mode]
                 return (
-                  <li key={l.mode + l.name}>
+                  <li key={l.link}>
                     <button
                       type="button"
                       onClick={() => onNavigate(`transit/line/${lineSlug(l)}`)}
                       className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-kumo-tint"
                     >
                       <I size={18} weight="fill" className="shrink-0 text-kumo-subtle" />
-                      <span className="min-w-0 flex-1 truncate text-sm">{l.name}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm">{lineTitle(l)}</span>
                       <span className="shrink-0 text-xs text-kumo-subtle">Timetable & status</span>
                       <CaretRightIcon size={14} className="shrink-0 text-kumo-inactive" />
                     </button>

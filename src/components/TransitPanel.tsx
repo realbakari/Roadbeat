@@ -38,7 +38,7 @@ import { TripPage } from './TripPage'
 import { AlertCards } from './TransitParts'
 import { Section } from './ui/Section'
 import { ExternalLink } from './ui/Links'
-import { alertsForCodes, lineMatcher, lineSlug, lineWatchKey, routeLabels, vehiclesForCodes } from '../lib/transitLines'
+import { alertsForCodes, findLine, lineMatcher, lineSlug, lineTitle, lineWatchKey, routeLabels, vehiclesForCodes } from '../lib/transitLines'
 import { NewTabNote } from './NewTabNote'
 import { brisbaneDayDateTime as when } from '../lib/aest'
 import { LoadFailed } from './ui/StateMessage'
@@ -81,7 +81,7 @@ export function TransitPanel(props: Props) {
   const regionalAlerts = useTransitAlerts(!!regional, regional)
 
   if (view.kind === 'line') {
-    const line = data?.lines.find((l) => l.mode === view.mode && l.name === view.name)
+    const line = data ? findLine(data.lines, view.mode, view.name, view.route) : null
     if (!data) return error ? <Offline /> : <Centered><Loader /></Centered>
     if (!line) return <BackOnly onBack={() => props.onNavigate('transit')} />
     return <LinePage line={line} {...props} />
@@ -230,7 +230,7 @@ function Lines({
   const [mode, setMode] = useState<TransitMode | 'all'>('all')
   const [q, setQ] = useState('')
   const needle = q.trim().toLowerCase()
-  const list = lines.filter((l) => (mode === 'all' || l.mode === mode) && (!needle || l.name.toLowerCase().includes(needle)))
+  const list = lines.filter((l) => (mode === 'all' || l.mode === mode) && (!needle || lineTitle(l).toLowerCase().includes(needle)))
   return (
     <div className="grid gap-3 pt-4">
       <div className="grid gap-2 px-4">
@@ -294,13 +294,14 @@ function Status({ lines, onOpen }: { lines: TransitLine[]; onOpen: (l: TransitLi
             </div>
             <ul className="divide-y divide-kumo-line overflow-hidden rounded-lg ring ring-kumo-line">
               {list.map((l) => (
-                <li key={l.name}>
+                // Translink gives some routes the same name (141 and 142 are both "Browns Plains - City Rocket"); each has its own timetable link.
+                <li key={l.link}>
                   <button
                     type="button"
                     onClick={() => onOpen(l)}
                     className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-kumo-tint"
                   >
-                    <span className="min-w-0 truncate text-sm">{l.name}</span>
+                    <span className="min-w-0 truncate text-sm">{lineTitle(l)}</span>
                     <Badge variant={statusBadge(l.status)} appearance="dot">
                       {l.status}
                     </Badge>
@@ -319,7 +320,9 @@ function Status({ lines, onOpen }: { lines: TransitLine[]; onOpen: (l: TransitLi
 function LinePage({ line, alerts, alertsError, vehicles, watchedRoutes, onNavigate, onToggleWatch, onShowOnMap }: Props & { line: TransitLine }) {
   const match = useMemo(() => lineMatcher(line), [line])
   const watchKey = lineWatchKey(line)
-  const watching = !!watchKey && watchedRoutes.some((r) => r.toLowerCase() === watchKey.toLowerCase())
+  // A bus line is watched by its route number; one watched earlier by its name still counts, and stops by that name.
+  const watchedAs = watchKey ? watchedRoutes.find((r) => [watchKey, line.name].some((k) => r.toLowerCase() === k.toLowerCase())) : undefined
+  const watching = watchedAs != null
   const now = useNow(60_000)
   const lineAlerts = match && alerts ? alertsForCodes(alerts, match) : []
   const current = lineAlerts.filter((a) => alertActive(a, now))
@@ -347,7 +350,7 @@ function LinePage({ line, alerts, alertsError, vehicles, watchedRoutes, onNaviga
             variant={watching ? 'secondary' : 'ghost'}
             size="sm"
             icon={watching ? <BellRingingIcon weight="fill" /> : <BellIcon />}
-            onClick={() => onToggleWatch(watchKey)}
+            onClick={() => onToggleWatch(watchedAs ?? watchKey)}
           >
             {watching ? 'Watching' : 'Watch line'}
           </Button>
@@ -365,7 +368,7 @@ function LinePage({ line, alerts, alertsError, vehicles, watchedRoutes, onNaviga
             </span>
             <div className="grid min-w-0 gap-1">
               <Text as="h2" variant="heading" size="lg">
-                {line.name}
+                {lineTitle(line)}
               </Text>
               <div className="flex flex-wrap items-center gap-1.5">
                 <Badge variant={statusBadge(line.status)} appearance="dot">
@@ -376,7 +379,7 @@ function LinePage({ line, alerts, alertsError, vehicles, watchedRoutes, onNaviga
               {match && (
                 <div className="flex flex-wrap gap-2 pt-1">
                   <TimetableLink target="line-timetable" />
-                  <Button size="sm" variant="secondary" icon={<MapTrifoldIcon />} onClick={() => onShowOnMap(line.name, match)}>
+                  <Button size="sm" variant="secondary" icon={<MapTrifoldIcon />} onClick={() => onShowOnMap(lineTitle(line), match)}>
                     Show on map
                   </Button>
                 </div>
@@ -434,7 +437,7 @@ function LinePage({ line, alerts, alertsError, vehicles, watchedRoutes, onNaviga
                     <span className="font-medium tabular-nums">{live.length}</span>{' '}
                     {line.mode === 'train' ? 'trains' : line.mode === 'ferry' ? 'ferries' : 'services'} on this line right now
                   </Text>
-                  <Button size="sm" icon={<MapTrifoldIcon />} disabled={!live.length} onClick={() => onShowOnMap(line.name, match)}>
+                  <Button size="sm" icon={<MapTrifoldIcon />} disabled={!live.length} onClick={() => onShowOnMap(lineTitle(line), match)}>
                     Show on map
                   </Button>
                 </div>

@@ -35,7 +35,8 @@ export function planHash(q: PlanQuery) {
 
 export type TransitView =
   | { kind: 'home'; plan?: PlanQuery }
-  | { kind: 'line'; mode: string; name: string }
+  /** `route` picks between lines Translink names alike; older links have none. */
+  | { kind: 'line'; mode: string; name: string; route?: string }
   | { kind: 'alert'; id: string }
   | { kind: 'stop'; region: TransitRegion; id: string }
   /** One GTFS route's page, for regions Translink's network status doesn't list lines for. */
@@ -71,16 +72,23 @@ function decode(part: string): string {
 /**
  * Selection lives in the URL hash so links can be shared:
  * #event/123, #camera/webcam-5, #place/rest/long007, #place/truck/1-truck-restrictions, #place/locality/Goodna,
- * #vehicle/SEQ-…, #transit, #transit/line/train/T1%20Caboolture, #transit/alert/SEQ-500656,
+ * #vehicle/SEQ-…, #transit, #transit/line/train/T1%20Caboolture, #transit/line/bus/Cannon%20Hill%20-%20City%20Rocket@228, #transit/alert/SEQ-500656,
  * #fire/WARN-1, #gauge/E1594, #signal/546, #news, #news/k3j9x2, #transit/stop/SEQ/place_albsta, #transit/route/TSV/V200, #transit/trip/SEQ/<trip id>/<route>[/2026-10-16], #transit/plan/SEQ/place_censta/place_cabstn[/2026-10-16/480/arrive[/train,ferry,direct]]
  */
+/** #transit/line/<mode>/<name>[@<route>]: the name is URI-encoded, so a bare "@" starts the route. */
+function lineView(mode: string, rest: string): TransitView {
+  const at = rest.lastIndexOf('@')
+  if (at < 0) return { kind: 'line', mode, name: decode(rest) }
+  return { kind: 'line', mode, name: decode(rest.slice(0, at)), route: decode(rest.slice(at + 1)) }
+}
+
 export function parseHash(hash: string): Selection {
   const parts = hash.replace(/^#\/?/, '').split('/')
   const transit: TransitView | null =
     parts[0] !== 'transit'
       ? null
       : parts[1] === 'line' && parts[2] && parts[3]
-        ? { kind: 'line', mode: parts[2], name: decode(parts.slice(3).join('/')) }
+        ? lineView(parts[2], parts.slice(3).join('/'))
         : parts[1] === 'alert' && parts[2]
           ? { kind: 'alert', id: decode(parts[2]) }
           : parts[1] === 'route' && isTransitRegion(parts[2]) && parts[3]

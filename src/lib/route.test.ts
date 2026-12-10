@@ -21,6 +21,7 @@ describe('parseHash', () => {
   it('reads transit pages', () => {
     expect(parseHash('#transit/stop/SEQ/place_censta').transit).toEqual({ kind: 'stop', region: 'SEQ', id: 'place_censta' })
     expect(parseHash('#transit/line/train/T1%20Caboolture').transit).toEqual({ kind: 'line', mode: 'train', name: 'T1 Caboolture' })
+    expect(parseHash('#transit/line/bus/Cannon%20Hill%20-%20City%20Rocket@228').transit).toEqual({ kind: 'line', mode: 'bus', name: 'Cannon Hill - City Rocket', route: '228' })
     expect(parseHash('#transit/trip/SEQ/123-QR%2025_26/BRCA/2026-10-16').transit).toEqual({
       kind: 'trip',
       region: 'SEQ',

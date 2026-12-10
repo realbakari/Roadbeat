@@ -11,6 +11,10 @@ import type { TransitLine } from '../api/types'
  * published route data matches, rather than guessing.
  */
 export function lineMatcher(line: TransitLine): ((code: string) => boolean) | null {
+  // A bus line whose link names a published SEQ route covers exactly that route: Translink
+  // titles some routes alike (142 is "City Bullet" in its route data, but "City Rocket" here).
+  const route = knownRoute(line)
+  if (route) return (code: string) => sameRoute(routeInfo(code)?.short, route)
   const name = line.name.trim().toLowerCase()
   const token = line.name.match(/^([TFLM]\d+)\b/)?.[1]
   const matches = (code: string) => {
@@ -30,7 +34,41 @@ function knownCodes() {
 
 /** The string stored in alert settings when someone watches a line. */
 export function lineWatchKey(line: TransitLine): string | null {
-  return lineMatcher(line) ? line.name : null
+  return knownRoute(line) ?? (lineMatcher(line) ? line.name : null)
+}
+
+/**
+ * The route number in a bus line's Translink timetable link ("…/timetables/bus/T/142"
+ * gives "142"), or null. Only bus links carry one; trains, trams and ferries link
+ * by a name slug ("…/train/T/t1-caboolture").
+ */
+export function lineRoute(line: TransitLine): string | null {
+  if (line.mode !== 'bus') return null
+  return line.link.match(/\/timetables\/bus\/[^/?#]+\/([A-Za-z0-9]+)\/?(?:[?#].*)?$/)?.[1] ?? null
+}
+
+/** The line's route number when it's an SEQ route in the published route data, else null. */
+function knownRoute(line: TransitLine): string | null {
+  const route = line.region === 'SEQ' ? lineRoute(line) : null
+  return route && knownCodes().some((c) => sameRoute(routeInfo(c)?.short, route)) ? route : null
+}
+
+const sameRoute = (short: string | undefined, route: string) => short != null && short.toLowerCase() === route.toLowerCase()
+
+/** How riders see a line: a bus line leads with its route number, as Translink's timetables do ("142 Browns Plains - City Rocket"). */
+export function lineTitle(line: TransitLine): string {
+  const route = lineRoute(line)
+  return route && !line.name.startsWith(`${route} `) ? `${route} ${line.name}` : line.name
+}
+
+/**
+ * The line an address names. Translink gives some routes the same name, so a
+ * route number picks between them; without one (an older link) the first line
+ * of that name opens.
+ */
+export function findLine(lines: TransitLine[], mode: string, name: string, route?: string): TransitLine | null {
+  const named = lines.filter((l) => l.mode === mode && l.name === name)
+  return (route ? named.find((l) => lineRoute(l)?.toLowerCase() === route.toLowerCase()) : null) ?? named[0] ?? null
 }
 
 /** Unique rider-facing names for an alert's routes (several train codes share one T-line). */
@@ -46,8 +84,11 @@ export function vehiclesForCodes(vehicles: LiveVehicle[], match: (code: string) 
   return vehicles.filter((v) => match(v.route))
 }
 
+/** A line's address after #transit/line/: its mode, name and, for a bus, its route ("bus/Browns%20Plains%20-%20City%20Rocket@142"). */
 export function lineSlug(line: TransitLine) {
-  return `${line.mode}/${encodeURIComponent(line.name)}`
+  const route = lineRoute(line)
+  // encodeURIComponent escapes "@" in the name, so a bare "@" can only start the route.
+  return `${line.mode}/${encodeURIComponent(line.name)}${route ? `@${encodeURIComponent(route)}` : ''}`
 }
 
 /**
