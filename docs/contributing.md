@@ -48,6 +48,12 @@ Build pages from the shared pieces rather than copying their classes:
 - Each titled part of a page is a `Section` from `src/components/ui/Section.tsx`, with an optional `hint` line under the heading, an `icon` before it and an `action` at the end of its row.
 - A detail page's body is `grid gap-6 px-4 pt-4 pb-8`.
 
+Keep lists calm, so what matters stands out:
+
+- In a list and in the header's counts, colour sits on shapes (the type tile, a badge, a status icon), not on running text or numbers. A closure line in a card is strong text after the red no-entry sign. A header count gets a ring only while it filters the list.
+- A prompt to set something up can be hidden, and the More menu brings it back. My commute's hidden state is kept in this browser.
+- A list's filters live behind its Filters button. The filters in use show above the list as chips that remove themselves when pressed, with Clear all. The road events list keeps Happening now and Upcoming beside the sort, in the row that stays pinned while scrolling.
+
 Never rely on colour alone:
 
 - Links in or next to text are underlined. Use `ExternalLink` (standalone, with the new-tab icon) or `InlineLink` (inside a sentence) from `src/components/ui/Links.tsx` for outbound links; both end with `<NewTabNote />`, which tells screen readers the link opens a new tab. A link that stays on Roadbeat, or a `tel:` or `mailto:` link, takes `linkClass`.

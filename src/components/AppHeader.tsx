@@ -1,5 +1,6 @@
 import { Button, DropdownMenu, Text, Tooltip } from '@cloudflare/kumo'
 import {
+  BriefcaseIcon,
   ArrowClockwiseIcon,
   ArrowsInSimpleIcon,
   BookOpenTextIcon,
@@ -34,6 +35,7 @@ import { DEFAULT_FILTERS, isClosure, isCurrent, type EventFilters } from '../lib
 import { feedAnnouncement, feedStatus } from '../lib/feedAge'
 import { timeDetail } from '../lib/relativeTime'
 import { useInstallMenu } from '../hooks/useInstallMenu'
+import { setCommutePromptHidden, useCommute, useCommutePromptHidden } from '../lib/commuteStore'
 import { NotificationCenter } from './NotificationCenter'
 import { VisitorCount } from './VisitorCount'
 import type { Visitors } from '../api/visits'
@@ -110,6 +112,8 @@ export function AppHeader({
   visitors,
 }: Props) {
   const install = useInstallMenu()
+  const commute = useCommute()
+  const commutePromptHidden = useCommutePromptHidden()
   const stats = useMemo(() => {
     const current = events.filter((e) => isCurrent(e, now))
     return {
@@ -271,6 +275,18 @@ export function AppHeader({
             <DropdownMenu.Item icon={mode === 'dark' ? SunIcon : MoonIcon} onClick={onToggleMode} className="sm:hidden">
               {mode === 'dark' ? 'Light mode' : 'Dark mode'}
             </DropdownMenu.Item>
+            {/* Only once the rider has hidden the list's own prompt and has no commute saved. */}
+            {commutePromptHidden && !commute && (
+              <DropdownMenu.Item
+                icon={BriefcaseIcon}
+                onClick={() => {
+                  setCommutePromptHidden(false)
+                  onShowEvents((f) => ({ ...f, when: 'now' }))
+                }}
+              >
+                Set up My commute
+              </DropdownMenu.Item>
+            )}
             <DropdownMenu.LinkItem href="/timeline" icon={RowsIcon}>
               Timeline of every source
             </DropdownMenu.LinkItem>
@@ -337,8 +353,9 @@ function StatChip({ label, value, icon: I, tone, active, apply }: StatChipProps)
       onClick={apply}
       aria-pressed={active}
       title={active ? `Showing ${term} — click to clear` : `Show ${term}`}
-      className={`inline-flex shrink-0 items-center gap-2 rounded-md py-1 pr-3 pl-1 text-left ring ${
-        active ? 'bg-kumo-tint ring-kumo-brand' : 'ring-kumo-line hover:bg-kumo-tint'
+      // Only the count that filters the list gets a ring, so the row reads as one quiet line until it's used.
+      className={`inline-flex shrink-0 items-center gap-2 rounded-md py-1 pr-3 pl-1 text-left ${
+        active ? 'bg-kumo-tint ring ring-kumo-brand' : 'hover:bg-kumo-tint'
       }`}
     >
       <span
@@ -347,7 +364,8 @@ function StatChip({ label, value, icon: I, tone, active, apply }: StatChipProps)
       >
         <I size={14} weight="bold" />
       </span>
-      <span className={`text-sm font-semibold tabular-nums ${alert ? 'text-kumo-danger' : value == null ? 'text-kumo-subtle' : 'text-kumo-strong'}`}>
+      {/* Red sits on the icon only; the number stays in the strong ink. */}
+      <span className={`text-sm font-semibold tabular-nums ${value == null ? 'text-kumo-subtle' : 'text-kumo-strong'}`}>
         {value ?? '…'}
       </span>
       <span className="hidden text-sm text-kumo-subtle xl:inline">{label}</span>

@@ -110,10 +110,11 @@ export function EventCard({ event, now, distanceKm, upcoming, onSelect, headingA
           )}
         </div>
         {/* What it does to the road, in QLDTraffic's words, so the row can be read without opening it. */}
+        {/* A closure is marked by its red no-entry sign; the words stay in the strong ink, so red stays rare in the list. */}
         {impact && (
-          <p className={`flex items-start gap-1.5 text-sm font-medium ${closed ? 'text-kumo-danger' : 'text-kumo-strong'}`}>
+          <p className="flex items-start gap-1.5 text-sm font-medium text-kumo-strong">
             {closed && (
-              <span className="flex h-lh items-center">
+              <span className="flex h-lh items-center text-kumo-danger">
                 <ProhibitIcon size={14} weight="bold" aria-hidden />
               </span>
             )}

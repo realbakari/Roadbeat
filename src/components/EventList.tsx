@@ -86,7 +86,7 @@ export function EventList({
   newIds,
   newSince,
 }: Props) {
-  // On phones the district and priority pickers fold behind a button, so the list starts higher.
+  // The type, district and priority pickers fold behind the Filters button, so the list starts higher.
   const [moreOpen, setMoreOpen] = useState(false)
   // Also on phones, the controls slide away while scrolling down the list and return on scroll up.
   const [scrolledAway, setScrolledAway] = useState(false)
@@ -146,19 +146,25 @@ export function EventList({
     filters.priority !== 'all' ||
     filters.closuresOnly
 
-  const activeLabels = [
-    ...EVENT_TYPES.filter((m) => filters.types.has(m.type)).map((m) => m.label),
-    filters.closuresOnly && 'Closures',
-    filters.district !== 'all' && filters.district,
-    filters.priority !== 'all' && `${filters.priority} priority`,
-    filters.query && `“${filters.query}”`,
-  ].filter(Boolean)
+  // Every filter in use but the search, which shows in its own box.
+  const chosen: { key: string; label: string; mark?: ReactNode; remove: () => void }[] = [
+    ...(filters.closuresOnly
+      ? [{ key: 'closures', label: 'Closures only', mark: <ProhibitIcon size={14} weight="bold" className="text-kumo-danger" aria-hidden />, remove: () => set('closuresOnly', false) }]
+      : []),
+    ...EVENT_TYPES.filter((m) => filters.types.has(m.type)).map((m) => ({
+      key: m.type,
+      label: m.label,
+      mark: <span className="size-2 rounded-full" style={{ backgroundColor: m.color }} aria-hidden />,
+      remove: () => toggleType(m.type),
+    })),
+    ...(filters.district !== 'all' ? [{ key: 'district', label: filters.district, remove: () => set('district', 'all') }] : []),
+    ...(filters.priority !== 'all' ? [{ key: 'priority', label: `${filters.priority} priority`, remove: () => set('priority', 'all') }] : []),
+  ]
 
   const reset = () =>
     onFiltersChange({ ...filters, query: '', types: new Set(), district: 'all', priority: 'all', closuresOnly: false })
 
   const shownNew = events.filter((e) => newIds.has(e.properties.id)).length
-  const moreActive = (filters.district !== 'all' ? 1 : 0) + (filters.priority !== 'all' ? 1 : 0)
   const announcement = useAnnouncement(filtersKey(filters), events.length ? `${events.length} ${events.length === 1 ? 'event' : 'events'}` : 'No matching events')
 
   const sortItems: Record<SortKey, string> = { priority: 'Priority', recent: 'Recently updated', nearest: 'Nearest to me' }
@@ -171,15 +177,6 @@ export function EventList({
       >
         <div className="min-h-0 overflow-hidden">
           <div className="grid gap-2.5 border-b border-kumo-line px-4 pt-2 pb-3 md:gap-3 md:pt-3 md:pb-4">
-            <Tabs
-              variant="underline"
-              value={filters.when}
-              onValueChange={(v) => set('when', v as When)}
-              tabs={[
-                { value: 'now', label: <span>Happening now <span className="text-kumo-subtle tabular-nums">{whenCounts.now}</span></span> },
-                { value: 'upcoming', label: <span>Upcoming <span className="text-kumo-subtle tabular-nums">{whenCounts.upcoming}</span></span> },
-              ]}
-            />
             <div className="flex gap-2">
               <InputGroup className="min-w-0 flex-1">
                 <InputGroup.Addon>
@@ -211,93 +208,105 @@ export function EventList({
                 aria-controls="event-more-filters"
                 onClick={() => setMoreOpen((o) => !o)}
               >
-                Filters{moreActive > 0 && <span className="tabular-nums text-kumo-subtle">{moreActive}</span>}
+                Filters{chosen.length > 0 && <span className="tabular-nums text-kumo-subtle">{chosen.length}</span>}
               </Button>
             </div>
 
-            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-px [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0" role="group" aria-label="Event types">
-              {/* Closures first, as the header's Closures shortcut: the filter people most often look for. */}
-              <button
-                type="button"
-                aria-pressed={filters.closuresOnly}
-                onClick={() => set('closuresOnly', !filters.closuresOnly)}
-                className={chipClass(filters.closuresOnly)}
-              >
-                <ProhibitIcon size={14} weight="bold" className="text-kumo-danger" aria-hidden />
-                Closures only
-                <span className="text-kumo-subtle tabular-nums">{closureCount}</span>
-              </button>
-              {EVENT_TYPES.map((m) => {
-                const count = typeCounts.get(m.type) ?? 0
-                const active = filters.types.has(m.type)
-                return (
-                  <button
-                    key={m.type}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => toggleType(m.type)}
-                    className={chipClass(active)}
-                  >
-                    <span className="size-2 rounded-full" style={{ backgroundColor: m.color }} aria-hidden />
-                    {m.label}
-                    <span className="text-kumo-subtle tabular-nums">{count}</span>
+            {/* The filters in use, each removable, while the full set is folded behind the Filters button. */}
+            {chosen.length > 0 && !moreOpen && (
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filters in use">
+                {chosen.map((c) => (
+                  <button key={c.key} type="button" onClick={c.remove} aria-label={`Remove filter: ${c.label}`} className={chipClass(false)}>
+                    {c.mark}
+                    {c.label}
+                    <XIcon size={12} weight="bold" className="text-kumo-subtle" aria-hidden />
                   </button>
-                )
-              })}
-            </div>
+                ))}
+                <Button size="xs" variant="ghost" onClick={reset}>
+                  Clear all
+                </Button>
+              </div>
+            )}
 
-            <div id="event-more-filters" className={`${moreOpen ? 'grid' : 'hidden'} grid-cols-2 gap-2`}>
-              <Select
-                aria-label="District"
-                size="sm"
-                className="w-full"
-                value={filters.district}
-                onValueChange={(v) => set('district', (v as string) ?? 'all')}
-                items={{ all: 'All districts', ...Object.fromEntries(districts.map((d) => [d, d])) }}
-              />
-              <Select
-                aria-label="Priority"
-                size="sm"
-                className="w-full"
-                value={filters.priority}
-                onValueChange={(v) => set('priority', (v as string) ?? 'all')}
-                items={{ all: 'Any priority', ...Object.fromEntries(PRIORITIES.map((p) => [p, p])) }}
-              />
+            <div id="event-more-filters" className={`${moreOpen ? 'grid' : 'hidden'} gap-2.5`}>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Event types">
+                {/* Closures first, as the header's Closures shortcut: the filter people most often look for. */}
+                <button
+                  type="button"
+                  aria-pressed={filters.closuresOnly}
+                  onClick={() => set('closuresOnly', !filters.closuresOnly)}
+                  className={chipClass(filters.closuresOnly)}
+                >
+                  <ProhibitIcon size={14} weight="bold" className="text-kumo-danger" aria-hidden />
+                  Closures only
+                  <span className="text-kumo-subtle tabular-nums">{closureCount}</span>
+                </button>
+                {EVENT_TYPES.map((m) => {
+                  const count = typeCounts.get(m.type) ?? 0
+                  const active = filters.types.has(m.type)
+                  return (
+                    <button
+                      key={m.type}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleType(m.type)}
+                      className={chipClass(active)}
+                    >
+                      <span className="size-2 rounded-full" style={{ backgroundColor: m.color }} aria-hidden />
+                      {m.label}
+                      <span className="text-kumo-subtle tabular-nums">{count}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Select
+                  aria-label="District"
+                  size="sm"
+                  className="w-full"
+                  value={filters.district}
+                  onValueChange={(v) => set('district', (v as string) ?? 'all')}
+                  items={{ all: 'All districts', ...Object.fromEntries(districts.map((d) => [d, d])) }}
+                />
+                <Select
+                  aria-label="Priority"
+                  size="sm"
+                  className="w-full"
+                  value={filters.priority}
+                  onValueChange={(v) => set('priority', (v as string) ?? 'all')}
+                  items={{ all: 'Any priority', ...Object.fromEntries(PRIORITIES.map((p) => [p, p])) }}
+                />
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="sticky top-0 flex items-center justify-between gap-2 border-b border-kumo-line bg-kumo-base px-4 py-2">
+      <div className="sticky top-0 flex flex-wrap items-center justify-between gap-2 border-b border-kumo-line bg-kumo-base px-4 py-2">
         <span className="flex min-w-0 items-center gap-2">
-          <Text variant="secondary" size="sm">
-            <span className="whitespace-nowrap">
-              <span className="tabular-nums">{events.length}</span> {events.length === 1 ? 'event' : 'events'}
-            </span>
-            {newSince != null && shownNew > 0 && (
-              <span className="whitespace-nowrap" title={`Not listed by QLDTraffic at your last visit, ${brisbaneDayClock.format(newSince)}`}>
-                {' · '}
-                <span className="tabular-nums">{shownNew}</span> new since {brisbaneDayClock.format(newSince)}
-              </span>
-            )}
-            <span role="status" className="sr-only">
-              {announcement}
-            </span>
-          </Text>
-          {hideControls && activeLabels.length > 0 && (
+          <Tabs
+            size="sm"
+            // Touch screens make every tab 36px tall (index.css), so the track grows to hold them.
+            listClassName="pointer-coarse:h-10"
+            value={filters.when}
+            onValueChange={(v) => set('when', v as When)}
+            tabs={[
+              { value: 'now', label: <span>Happening now <span className="text-kumo-subtle tabular-nums">{whenCounts.now}</span></span> },
+              { value: 'upcoming', label: <span>Upcoming <span className="text-kumo-subtle tabular-nums">{whenCounts.upcoming}</span></span> },
+            ]}
+          />
+          <span role="status" className="sr-only">
+            {announcement}
+          </span>
+          {hideControls && chosen.length > 0 && (
             <button
               type="button"
               className="min-w-0 truncate text-sm text-kumo-strong hover:underline"
               title="Show filters"
               onClick={() => setScrolledAway(false)}
             >
-              {activeLabels.join(', ')}
+              {chosen.map((c) => c.label).join(', ')}
             </button>
-          )}
-          {filtered && (
-            <Button size="xs" variant="ghost" className="shrink-0" onClick={reset}>
-              Clear filters
-            </Button>
           )}
         </span>
         <div className="flex items-center gap-1.5">
@@ -353,6 +362,11 @@ export function EventList({
           <>
           {/* A heading for the list, so screen readers reach events as their own section, not under My places. */}
           <h2 className="sr-only">Road events</h2>
+          {newSince != null && shownNew > 0 && (
+            <p className="border-b border-kumo-line px-4 py-2 text-sm text-kumo-subtle" title={`Not listed by QLDTraffic at your last visit, ${brisbaneDayClock.format(newSince)}`}>
+              <span className="tabular-nums">{shownNew}</span> new since your last visit, {brisbaneDayClock.format(newSince)}
+            </p>
+          )}
           <ul className="divide-y divide-kumo-line">
             {events.map((e) => {
               const a = userLocation ? eventAnchor(e) : null

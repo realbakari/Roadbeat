@@ -1,5 +1,5 @@
 import { Button, Switch, Text } from '@cloudflare/kumo'
-import { BriefcaseIcon, CheckCircleIcon, FireIcon, PencilSimpleIcon, ProhibitIcon, WarningIcon } from '@phosphor-icons/react'
+import { BriefcaseIcon, CheckCircleIcon, XIcon, FireIcon, PencilSimpleIcon, ProhibitIcon, WarningIcon } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState } from 'react'
 import type { FireWarning } from '../api/bushfires'
 import { disablePush, enablePush, pushAvailable, pushSupported, renewPush, updatePush } from '../api/push'
@@ -8,7 +8,7 @@ import type { LiveVehicle } from '../api/transitTypes'
 import type { TrafficEvent } from '../api/types'
 import { useStopIndex, useTripIndex, useTripUpdates } from '../hooks/useTransitFeeds'
 import { commuteWindow, firesNear, onRoute, roadsBriefing, type Commute } from '../lib/commute'
-import { saveCommute, useCommute } from '../lib/commuteStore'
+import { saveCommute, setCommutePromptHidden, useCommute, useCommutePromptHidden } from '../lib/commuteStore'
 import { departuresAt } from '../lib/departures'
 import { isClosure } from '../lib/filters'
 import { stopAndChildren } from '../lib/planner'
@@ -47,6 +47,7 @@ interface Props {
 export function CommuteCard({ events, eventsAt, eventsError, fires, vehicles, alerts, now, onOpen }: Props) {
   const commute = useCommute()
   const [editing, setEditing] = useState(false)
+  const promptHidden = useCommutePromptHidden()
   const save = (c: Commute | null) => {
     if (!c && commute?.push) void disablePush()
     if (c && commute?.push) void updatePush(c)
@@ -58,15 +59,30 @@ export function CommuteCard({ events, eventsAt, eventsError, fires, vehicles, al
       {commute ? (
         <Briefing commute={commute} events={events} eventsAt={eventsAt} eventsError={eventsError} fires={fires} vehicles={vehicles} alerts={alerts} now={now} onOpen={onOpen} onEdit={() => setEditing(true)} />
       ) : (
-        <button type="button" onClick={() => setEditing(true)} className="flex w-full items-start gap-3 border-b border-kumo-line px-4 py-3 text-left hover:bg-kumo-tint">
-          <span className="flex h-lh items-center text-kumo-subtle">
-            <BriefcaseIcon size={18} />
-          </span>
-          <span className="grid gap-0.5">
-            <span className="text-sm font-medium text-kumo-strong">Set up My commute</span>
-            <span className="text-sm text-kumo-subtle">One card before you leave: your roads, your train or bus, and nearby bushfire warnings.</span>
-          </span>
-        </button>
+        !promptHidden && (
+          <div className="relative flex items-start gap-3 border-b border-kumo-line px-4 py-3 hover:bg-kumo-tint has-[:focus-visible]:bg-kumo-tint">
+            <span className="flex h-lh items-center text-kumo-subtle">
+              <BriefcaseIcon size={18} />
+            </span>
+            <span className="grid min-w-0 flex-1 gap-0.5">
+              {/* The button's ::after stretches over the row, so the whole prompt opens the setup. */}
+              <button type="button" onClick={() => setEditing(true)} className="text-left text-sm font-medium text-kumo-strong after:absolute after:inset-0">
+                Set up My commute
+              </button>
+              <span className="text-sm text-kumo-subtle">One card before you leave: your roads, your train or bus, and nearby bushfire warnings.</span>
+            </span>
+            <Button
+              variant="ghost"
+              shape="square"
+              size="sm"
+              className="relative z-10 -my-1 -mr-1.5 shrink-0"
+              aria-label="Hide the My commute prompt"
+              title="Hide: the More menu brings it back"
+              icon={<XIcon />}
+              onClick={() => setCommutePromptHidden(true)}
+            />
+          </div>
+        )
       )}
       <CommuteDialog open={editing} onOpenChange={setEditing} commute={commute} onSave={save} />
     </>

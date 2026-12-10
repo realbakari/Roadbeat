@@ -15,3 +15,14 @@ export function useCommute(): StoredCommute | null {
 export function saveCommute(c: StoredCommute | null) {
   store.write(c ? [c] : [])
 }
+
+// Whether the rider hid the "Set up My commute" prompt; the More menu brings it back.
+const promptHidden = storedList<true>('roadbeat-commute-prompt-hidden', (x): x is true => x === true)
+
+export function useCommutePromptHidden(): boolean {
+  return promptHidden.use().length > 0
+}
+
+export function setCommutePromptHidden(hidden: boolean) {
+  promptHidden.write(hidden ? [true] : [])
+}

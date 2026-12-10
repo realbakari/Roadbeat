@@ -85,7 +85,8 @@ function Count({ icon: I, value, one, many, danger, onClick }: { icon: Icon; val
     <button type="button" onClick={onClick} className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap hover:underline">
       <I size={14} weight="bold" className={alert ? 'text-kumo-danger' : 'text-kumo-subtle'} aria-hidden />
       {/* "…" while the feed hasn't loaded, never a 0 that hasn't been read. */}
-      <span className={`font-semibold tabular-nums ${alert ? 'text-kumo-danger' : 'text-kumo-strong'}`}>{value ?? '…'}</span>
+      {/* Red sits on the icon only; the number stays in the strong ink. */}
+      <span className="font-semibold tabular-nums text-kumo-strong">{value ?? '…'}</span>
       <span className="text-kumo-subtle">{value === 1 ? one : many}</span>
     </button>
   )
