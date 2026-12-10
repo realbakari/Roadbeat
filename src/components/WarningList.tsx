@@ -27,27 +27,27 @@ export function WarningList({ warnings, onOpen }: { warnings: QldWarning[]; onOp
   const summary = `${warnings.length} hazard ${warnings.length === 1 ? 'warning' : 'warnings'}`
 
   return (
-    <section className="mx-4 mt-3 overflow-hidden rounded-lg ring ring-kumo-line">
+    <section className="border-b border-kumo-line">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-start gap-2 bg-kumo-recessed px-3 py-2 text-left hover:bg-kumo-tint"
+        className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-kumo-tint"
       >
         <span className={`flex h-lh items-center ${LEVEL_TEXT[top.level]}`}>
           <WarningIcon size={16} weight="fill" />
         </span>
         <span className="grid min-w-0 flex-1 gap-0.5">
-          <span className="text-sm font-medium">{summary}</span>
+          <span className="text-sm font-medium text-kumo-strong">{summary}</span>
           {!open && <span className="truncate text-xs text-kumo-subtle">{`${top.levelText}: ${top.area ?? top.title}`}</span>}
         </span>
         <span className="flex h-lh items-center text-kumo-subtle">{open ? <CaretUpIcon size={14} /> : <CaretDownIcon size={14} />}</span>
       </button>
       {open && (
-        <ul className="divide-y divide-kumo-line border-t border-kumo-line">
+        <ul className="divide-y divide-kumo-line border-t border-kumo-line bg-kumo-recessed">
           {warnings.map((w) => (
             // As in EventCard: the name is a heading holding the button, stretched over the row.
-            <li key={w.id} className="relative flex w-full items-start gap-2.5 px-3 py-2 text-left hover:bg-kumo-tint has-[:focus-visible]:bg-kumo-tint has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-kumo-brand has-[:focus-visible]:ring-inset">
+            <li key={w.id} className="relative flex w-full items-start gap-2.5 px-4 py-2 text-left hover:bg-kumo-tint has-[:focus-visible]:bg-kumo-tint has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-kumo-brand has-[:focus-visible]:ring-inset">
               <span
                 className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full"
                 style={{ backgroundColor: WARNING_COLOR[w.level], color: readableTextOn(WARNING_COLOR[w.level]) }}
@@ -76,7 +76,7 @@ export function WarningList({ warnings, onOpen }: { warnings: QldWarning[]; onOp
               </div>
             </li>
           ))}
-          <li className="px-3 py-1.5 text-xs text-kumo-subtle">Source: Queensland Disaster Management (CC BY 4.0)</li>
+          <li className="px-4 py-1.5 text-xs text-kumo-subtle">Source: Queensland Disaster Management (CC BY 4.0)</li>
         </ul>
       )}
     </section>

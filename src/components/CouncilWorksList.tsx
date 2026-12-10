@@ -27,18 +27,18 @@ export function CouncilWorksList({ occupancies, query, now }: { occupancies: Roa
   const shown = all ? today : today.slice(0, 12)
 
   return (
-    <section className="mx-4 mt-3 overflow-hidden rounded-lg ring ring-kumo-line">
+    <section className="border-b border-kumo-line">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-start gap-2 bg-kumo-recessed px-3 py-2 text-left hover:bg-kumo-tint"
+        className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-kumo-tint"
       >
         <span className="flex h-lh items-center text-kumo-warning">
           <TrafficConeIcon size={16} weight="fill" />
         </span>
         <span className="grid min-w-0 flex-1 gap-0.5">
-          <span className="text-sm font-medium">
+          <span className="text-sm font-medium text-kumo-strong">
             {today.length} Brisbane council road {today.length === 1 ? 'occupancy' : 'occupancies'} today
             {full > 0 && ` · ${full} full ${full === 1 ? 'closure' : 'closures'}`}
           </span>
@@ -51,11 +51,11 @@ export function CouncilWorksList({ occupancies, query, now }: { occupancies: Roa
         <span className="flex h-lh items-center text-kumo-subtle">{open ? <CaretUpIcon size={14} /> : <CaretDownIcon size={14} />}</span>
       </button>
       {open && (
-        <ul className="divide-y divide-kumo-line border-t border-kumo-line">
+        <ul className="divide-y divide-kumo-line border-t border-kumo-line bg-kumo-recessed">
           {shown.map((o) => {
             const live = inHoursNow(o, now)
             return (
-              <li key={o.id} className="grid gap-0.5 px-3 py-2">
+              <li key={o.id} className="grid gap-0.5 px-4 py-2">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="truncate text-sm">
                     {o.road}
@@ -78,12 +78,12 @@ export function CouncilWorksList({ occupancies, query, now }: { occupancies: Roa
           })}
           {today.length > shown.length && (
             <li>
-              <button type="button" onClick={() => setAll(true)} className="w-full px-3 py-2 text-left text-sm text-kumo-link hover:bg-kumo-tint">
+              <button type="button" onClick={() => setAll(true)} className="w-full px-4 py-2 text-left text-sm text-kumo-link hover:bg-kumo-tint">
                 Show all {today.length}
               </button>
             </li>
           )}
-          <li className="px-3 py-1.5 text-xs text-kumo-subtle">
+          <li className="px-4 py-1.5 text-xs text-kumo-subtle">
             Permits for planned occupancies; works may not run every day of a permit. Source:{' '}
             <InlineLink href={ROAD_OCCUPANCIES_URL}>Brisbane City Council</InlineLink>{' '}
             (CC BY 4.0)

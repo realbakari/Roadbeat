@@ -10,14 +10,14 @@ export function MyPlaces({ events, now, onOpen }: { events: TrafficEvent[]; now:
   const places = useSavedPlaces()
   if (!places.length) return null
   return (
-    <section aria-label="My places" className="mx-4 mt-3 overflow-hidden rounded-lg ring ring-kumo-line">
-      <h2 className="bg-kumo-recessed px-3 py-1.5 text-xs text-kumo-subtle">My places · road events within {NEAR_PLACE_KM} km</h2>
+    <section aria-label="My places" className="border-b border-kumo-line">
+      <h2 className="px-4 pt-3 pb-1 text-xs text-kumo-subtle">My places · road events within {NEAR_PLACE_KM} km</h2>
       <ul className="divide-y divide-kumo-line">
         {places.map((p) => {
           const s = placeSummary(p, events, now)
           return (
             <li key={p.name}>
-              <button type="button" onClick={() => onOpen(`place/locality/${encodeURIComponent(p.name)}`)} className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-kumo-tint">
+              <button type="button" onClick={() => onOpen(`place/locality/${encodeURIComponent(p.name)}`)} className="flex w-full items-center gap-2 px-4 py-2 text-left hover:bg-kumo-tint">
                 <MapPinSimpleIcon size={16} weight="fill" className="shrink-0 text-kumo-link" aria-hidden />
                 <span className="grid min-w-0 flex-1">
                   <span className="truncate text-sm">
