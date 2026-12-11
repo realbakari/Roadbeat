@@ -56,6 +56,14 @@ describe('fromRss', () => {
     expect(fromRss(source('qps'), [rss({ published: null }), rss({ published: NOW + 60 * 60_000 })], index, NOW)).toEqual([])
   })
 
+  it("keeps only the ABC's news reports from its local feeds, not radio programme pages", () => {
+    const items = [
+      rss({ link: 'https://www.abc.net.au/news/2026-12-11/15yo-e-bike-rider-dies-hervey-bay/107487396' }),
+      rss({ link: 'https://www.abc.net.au/listen/programs/northqld-breakfast/movie-review/107480000' }),
+    ]
+    expect(fromRss(source('abc-wide-bay'), items, index, NOW).map((i) => i.link)).toEqual([items[0].link])
+  })
+
   it('keeps only Queensland items from national feeds', () => {
     const items = [rss({ title: 'Trump cancels livestream', description: 'A poll found.' }), rss({ title: 'Storms for south-east Queensland', link: 'https://x.com/a' })]
     expect(fromRss(source('sbs'), items, index, NOW).map((i) => i.title)).toEqual(['Storms for south-east Queensland'])

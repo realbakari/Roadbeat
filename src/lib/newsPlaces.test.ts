@@ -45,6 +45,12 @@ describe('locate', () => {
     expect(names('Burpengary, East Timor')).toEqual(['Burpengary'])
   })
 
+  it("doesn't read a road named after a place as that place", () => {
+    expect(names('Fatal traffic crash on Toowoomba Road, Burpengary')).toEqual(['Burpengary'])
+    expect(names('Crash on Cairns Rd near Brisbane')).toEqual(['Brisbane'])
+    expect(names('Gold Coast Highway closed')).toEqual([])
+  })
+
   it('finds nothing when no place is named', () => {
     expect(names('Interest rates on hold')).toEqual([])
   })

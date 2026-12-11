@@ -14,8 +14,8 @@ export function FireBansCard({ bans }: { bans: FireBans | null }) {
   return (
     <section className="mx-4 mt-3 grid gap-1.5 rounded-lg bg-kumo-danger-tint px-3 py-2 ring ring-kumo-line" aria-label="Fire bans">
       <Text size="sm" bold>
-        <span className="inline-flex items-center gap-1.5 text-kumo-danger">
-          <ProhibitIcon size={16} weight="bold" aria-hidden />
+        <span className="inline-flex items-center gap-1.5 text-kumo-strong">
+          <ProhibitIcon size={16} weight="bold" className="text-kumo-danger" aria-hidden />
           {bans.bans.length === 1 ? 'Fire ban' : `${bans.bans.length} fire bans`}
         </span>
       </Text>

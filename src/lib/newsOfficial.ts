@@ -47,3 +47,28 @@ export function officialNow(story: NewsStory, events: TrafficEvent[], fires: Fir
     fires: fires.filter((f) => fireNamesPlace(f, named)),
   }
 }
+
+/** The gazetteer places a story names, lower-cased. */
+const storyPlaceSet = (story: NewsStory) => new Set(story.places.filter((p) => p.via === 'gazetteer').map((p) => p.name.toLowerCase()))
+
+/**
+ * Stories that name the locality QLDTraffic files a road event under, newest
+ * first: the reverse of `officialNow`, by the same name-only rule. A story
+ * listed here may not be about this event.
+ */
+export function storiesAtEvent(e: TrafficEvent, stories: NewsStory[]): NewsStory[] {
+  const localities = (e.properties.road_summary?.locality ?? '').split(' / ').map((l) => l.trim().toLowerCase()).filter(Boolean)
+  if (!localities.length) return []
+  return stories.filter((s) => {
+    const named = storyPlaceSet(s)
+    return localities.some((l) => named.has(l))
+  })
+}
+
+/** Stories that name a place a QFD warning's area, title or location names, by the same rule as `officialNow`. */
+export function storiesNamingFire(f: FireWarning, stories: NewsStory[]): NewsStory[] {
+  return stories.filter((s) => {
+    const names = s.places.filter((p) => p.via === 'gazetteer').map((p) => p.name)
+    return names.length > 0 && fireNamesPlace(f, placePattern(names))
+  })
+}

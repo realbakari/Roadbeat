@@ -137,6 +137,7 @@ export type Screen =
   | { kind: 'app' }
   | { kind: 'dashboard' }
   | { kind: 'status' }
+  | { kind: 'globe' }
   /** The timeline, or one post on it by its id ("road:835519"). */
   | { kind: 'timeline'; post: string | null }
   | { kind: 'kiosk'; region: TransitRegion; stopId: string }
@@ -156,6 +157,7 @@ export function parsePath(path: string): Screen {
   const parts = path.split('/').filter(Boolean)
   if (parts[0] === 'dashboard' && parts.length === 1) return { kind: 'dashboard' }
   if (parts[0] === 'status' && parts.length === 1) return { kind: 'status' }
+  if (parts[0] === 'globe' && parts.length === 1) return { kind: 'globe' }
   if (parts[0] === 'timeline' && parts.length === 1) return { kind: 'timeline', post: null }
   if (parts[0] === 'timeline' && parts.length === 3 && POST_SOURCES.has(parts[1])) return { kind: 'timeline', post: `${parts[1]}:${decode(parts[2])}` }
   if (parts[0] === 'kiosk' && isTransitRegion(parts[1]) && parts[2]) {

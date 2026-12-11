@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Badge, Button, Text } from '@cloudflare/kumo'
 import { ArrowLeftIcon, FlameIcon } from '@phosphor-icons/react'
 import { FIRE_BADGE, FIRE_COLOR, fireKindLabel, type FireWarning } from '../api/bushfires'
@@ -9,12 +10,29 @@ import { fireShareText } from '../lib/shareText'
 import { PublishedText, TextPart } from './PublishedText'
 import { brisbaneDayDateTime as when } from '../lib/aest'
 import { RelativeTime } from './ui/RelativeTime'
+import { StoriesNamingPlace } from './StoriesNamingPlace'
+import { storiesNamingFire } from '../lib/newsOfficial'
+import type { NewsStory } from '../lib/newsStories'
 
 /** QFD's own pages for current warnings and incidents. */
 const QFD_WARNINGS = 'https://www.fire.qld.gov.au/Current-Incidents'
 
 /** A bushfire warning or incident exactly as the Queensland Fire Department publishes it. */
-export function FireDetail({ fire, now, onBack }: { fire: FireWarning; now: number; onBack: () => void }) {
+export function FireDetail({
+  fire,
+  now,
+  onBack,
+  stories,
+  onOpenHref,
+}: {
+  fire: FireWarning
+  now: number
+  onBack: () => void
+  /** The News tab's stories, for those that name a place this warning names. */
+  stories: NewsStory[]
+  onOpenHref: (hash: string) => void
+}) {
+  const inNews = useMemo(() => storiesNamingFire(fire, stories), [fire, stories])
   const color = FIRE_COLOR[fire.level]
   const warning = fire.level !== 'Information'
   return (
@@ -90,6 +108,8 @@ export function FireDetail({ fire, now, onBack }: { fire: FireWarning; now: numb
               <TextPart title="More information">{fire.further}</TextPart>
             </>
           )}
+
+          <StoriesNamingPlace stories={inNews} place={fire.area ?? fire.location ?? fire.title} now={now} onOpenHref={onOpenHref} />
 
           <ReportChange about="fire" />
 

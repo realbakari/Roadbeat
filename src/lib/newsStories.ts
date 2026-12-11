@@ -1,7 +1,7 @@
 import type { NewsItem, NewsPlace, NewsRoad } from '../api/newsTypes.js'
 import { timeAgo } from './format'
 import { lastDate } from './newsItems.js'
-import { roadBounds } from './newsRoads.js'
+import { roadBounds, roadNames } from './newsRoads.js'
 
 /**
  * Reports grouped as one story. A news story groups headlines from different
@@ -179,9 +179,11 @@ export interface StoryFilter {
   place: string | null
   /** Only stories with a live blog. */
   live: boolean
+  /** Only stories whose headline or summary names a road ("Bruce Highway", "Hamilton Rd"). */
+  roads: boolean
 }
 
-export const DEFAULT_STORY_FILTER: StoryFilter = { region: 'all', outlet: 'all', kind: 'all', hours: 48, query: '', place: null, live: false }
+export const DEFAULT_STORY_FILTER: StoryFilter = { region: 'all', outlet: 'all', kind: 'all', hours: 48, query: '', place: null, live: false, roads: false }
 
 export function filterStories(stories: NewsStory[], f: StoryFilter, now: number): NewsStory[] {
   const words = f.query.toLowerCase().split(/\s+/).filter(Boolean)
@@ -191,10 +193,16 @@ export function filterStories(stories: NewsStory[], f: StoryFilter, now: number)
       (!words.length || words.every((w) => storyText(s).includes(w))) &&
       (!f.place || s.places.some((p) => p.name === f.place)) &&
       (!f.live || s.live) &&
+      (!f.roads || storyNamesRoad(s)) &&
       (f.kind === 'all' || s.kind === f.kind) &&
       (f.outlet === 'all' || s.publishers.includes(f.outlet)) &&
       (f.region === 'all' || (f.region === 'unlocated' ? !s.areas.length : s.areas.includes(f.region))),
   )
+}
+
+/** Whether any report in a story names a road, as `roadNames()` reads one: a fact about the text, not a topic Roadbeat assigns. */
+export function storyNamesRoad(s: NewsStory): boolean {
+  return s.roads.length > 0 || s.items.some((i) => roadNames(`${i.title}\n${i.summary ?? ''}`).length > 0)
 }
 
 const storyText = (s: NewsStory) =>

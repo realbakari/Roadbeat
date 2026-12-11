@@ -13,8 +13,8 @@ export function Tile({
   className?: string
 }) {
   return (
-    <section className={`flex min-h-0 min-w-0 flex-col gap-3 rounded-xl bg-kumo-base px-5 py-4 ring ring-kumo-line ${className}`}>
-      <h2 className="text-base font-semibold text-kumo-strong">{title}</h2>
+    <section className={`dash-panel flex min-h-0 min-w-0 flex-col gap-3 rounded-xl bg-kumo-base px-5 py-4 ring ring-kumo-line ${className}`}>
+      <h2 className="dash-title text-base font-semibold text-kumo-strong">{title}</h2>
       <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       {source && <p className="text-xs text-kumo-subtle">{source}</p>}
     </section>
@@ -25,13 +25,13 @@ export function Tile({
 export function Stat({ label, value, tone = '', href }: { label: string; value: ReactNode; /** Text colour classes for the number. */ tone?: string; href?: string }) {
   const body = (
     <>
-      <span className={`text-3xl font-semibold tabular-nums xl:text-4xl ${tone}`}>
+      <span className={`dash-number text-3xl font-semibold tabular-nums xl:text-4xl ${tone}`}>
         {value}
       </span>
       <span className="text-sm text-kumo-subtle">{label}</span>
     </>
   )
-  const cls = 'grid min-w-0 gap-1 rounded-xl bg-kumo-base px-5 py-4 ring ring-kumo-line'
+  const cls = 'dash-panel dash-stat grid min-w-0 gap-1 rounded-xl bg-kumo-base px-5 py-4 ring ring-kumo-line'
   return href ? (
     <a href={href} className={`${cls} hover:bg-kumo-tint`}>
       {body}

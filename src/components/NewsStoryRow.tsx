@@ -69,9 +69,9 @@ export function StoryMark({ story, size = 'md' }: { story: NewsStory; size?: 'md
   )
 }
 
-/** The publisher's "Live blog" label, kept visually apart from Roadbeat's own text. */
+/** The publisher's "Live blog" label, outlined to keep it apart from Roadbeat's own text. It names a format, not an alert, so it isn't red. */
 export function LiveBlogBadge() {
-  return <span className="rounded bg-kumo-danger/10 px-1.5 py-px text-xs font-semibold text-kumo-danger">Live blog</span>
+  return <span className="rounded px-1.5 py-px text-xs font-semibold text-kumo-strong ring ring-kumo-line">Live blog</span>
 }
 
 /** A story in the News list. */

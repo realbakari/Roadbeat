@@ -12,7 +12,7 @@ export type SourceKind = 'news' | 'official'
 
 export interface NewsSource {
   id: string
-  /** The publisher, as shown in "Reported by". ABC's two feeds share one, so a story they both carry counts once. */
+  /** The publisher, as shown in "Reported by". The ABC's feeds share one, so a story several carry counts once. */
   publisher: string
   kind: SourceKind
   format: 'rss' | 'bom-amoc' | 'ga-quakes'
@@ -24,12 +24,37 @@ export interface NewsSource {
    * licensed source such as Queensland Police (CC BY 4.0).
    */
   summary: 'first-sentence' | 'whole'
+  /** Keep only items whose link starts with this: the ABC's local feeds also carry radio programme pages, which aren't news reports. */
+  linkPrefix?: string
 }
 
+const ABC_NEWS = 'https://www.abc.net.au/news/'
+
+/**
+ * The ABC's local station feeds for Queensland, one per region. The ABC lists
+ * no regional feeds; each is the "Latest" collection on the station's own page
+ * (abc.net.au/farnorth and so on), so an id can change if the ABC rebuilds a
+ * page, which the monitor reports as a failed feed. Regional feeds share many
+ * stories; a link carried by several is one report.
+ */
+const ABC_REGIONS: [id: string, collection: number][] = [
+  ['abc-far-north', 13789086],
+  ['abc-north-qld', 13789154],
+  ['abc-north-west', 13789168],
+  ['abc-tropical-north', 13789260],
+  ['abc-capricornia', 13789052],
+  ['abc-wide-bay', 13789298],
+  ['abc-sunshine-coast', 13789244],
+  ['abc-gold-coast', 13789096],
+  ['abc-southern-qld', 13789220],
+  ['abc-western-qld', 13789284],
+]
+
 export const NEWS_SOURCES: NewsSource[] = [
-  { id: 'abc-qld', publisher: 'ABC', kind: 'news', format: 'rss', url: 'https://www.abc.net.au/news/feed/50990/rss.xml', qldOnly: false, summary: 'first-sentence' },
-  { id: 'abc-brisbane', publisher: 'ABC', kind: 'news', format: 'rss', url: 'https://www.abc.net.au/news/feed/13787262/rss.xml', qldOnly: false, summary: 'first-sentence' },
-  { id: 'abc-justin', publisher: 'ABC', kind: 'news', format: 'rss', url: 'https://www.abc.net.au/news/feed/51120/rss.xml', qldOnly: true, summary: 'first-sentence' },
+  { id: 'abc-qld', publisher: 'ABC', kind: 'news', format: 'rss', url: 'https://www.abc.net.au/news/feed/50990/rss.xml', qldOnly: false, summary: 'first-sentence', linkPrefix: ABC_NEWS },
+  { id: 'abc-brisbane', publisher: 'ABC', kind: 'news', format: 'rss', url: 'https://www.abc.net.au/news/feed/13787262/rss.xml', qldOnly: false, summary: 'first-sentence', linkPrefix: ABC_NEWS },
+  ...ABC_REGIONS.map(([id, collection]): NewsSource => ({ id, publisher: 'ABC', kind: 'news', format: 'rss', url: `https://www.abc.net.au/news/feed/${collection}/rss.xml`, qldOnly: false, summary: 'first-sentence', linkPrefix: ABC_NEWS })),
+  { id: 'abc-justin', publisher: 'ABC', kind: 'news', format: 'rss', url: 'https://www.abc.net.au/news/feed/51120/rss.xml', qldOnly: true, summary: 'first-sentence', linkPrefix: ABC_NEWS },
   { id: '7news-qld', publisher: '7NEWS', kind: 'news', format: 'rss', url: 'https://7news.com.au/news/qld/feed', qldOnly: false, summary: 'first-sentence' },
   { id: '7news-brisbane', publisher: '7NEWS', kind: 'news', format: 'rss', url: 'https://7news.com.au/news/brisbane/feed', qldOnly: false, summary: 'first-sentence' },
   // Brisbane Times' only feed is its national and world front page.

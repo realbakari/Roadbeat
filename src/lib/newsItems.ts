@@ -20,11 +20,12 @@ const FUTURE_SLACK = 15 * 60_000
  * much of the summary as the source's licence allows (NewsSource.summary),
  * located only from that kept text. Items
  * with no date are dropped rather than given one, and so are non-Queensland
- * items from national feeds.
+ * items from national feeds and links outside a source's `linkPrefix`.
  */
 export function fromRss(source: NewsSource, items: RssItem[], index: PlaceIndex, now: number): NewsItem[] {
   return items.flatMap((it) => {
     if (it.published == null || it.published > now + FUTURE_SLACK) return []
+    if (source.linkPrefix && !it.link.startsWith(source.linkPrefix)) return []
     if (source.qldOnly && !isQueenslandItem({ ...it, summary: plainText(it.description) })) return []
     const summary = source.summary === 'whole' ? wholeSummary(it.description) : firstSentence(it.description)
     return [

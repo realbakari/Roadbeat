@@ -80,8 +80,9 @@ function CrossingLine({ s }: { s: CrossingStatus }) {
   const closed = s.closures.length > 0
   const flooding = !closed && s.flooding.length > 0
   return (
-    <span className={`flex items-center gap-1 text-xs ${closed ? 'font-medium text-kumo-danger' : flooding ? 'font-medium text-kumo-strong' : 'text-kumo-subtle'}`}>
-      {closed && <ProhibitIcon size={12} weight="bold" className="shrink-0" aria-hidden />}
+    // Red sits on the closed sign only; the words stay in the strong ink, as on the event cards.
+    <span className={`flex items-center gap-1 text-xs ${closed || flooding ? 'font-medium text-kumo-strong' : 'text-kumo-subtle'}`}>
+      {closed && <ProhibitIcon size={12} weight="bold" className="shrink-0 text-kumo-danger" aria-hidden />}
       {flooding && <WavesIcon size={12} weight="bold" className="shrink-0 text-kumo-info" aria-hidden />}
       <span className="truncate">{crossingNote(s)}</span>
     </span>
@@ -196,8 +197,8 @@ export function CameraGrid({ cameras, selectedKey, onOpen, events, now }: Props)
             />
           </div>
         ) : (
-          // Two columns in the side panel; more when the panel is full screen.
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-1">
+          // Two columns in the side panel, phones included (10rem fits two in 351px); more when the panel is full screen.
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-1">
             {shown.map((c) => (
               <CameraThumb key={cameraKey(c)} camera={c} crossing={crossings.get(cameraKey(c))} selected={cameraKey(c) === selectedKey} onOpen={onOpen} />
             ))}

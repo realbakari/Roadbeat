@@ -29,6 +29,11 @@ const ROAD_TYPES: Record<string, string[]> = {
 }
 const TYPE_BY_WORD = new Map(Object.entries(ROAD_TYPES).flatMap(([type, abbrs]) => [[type, type], ...abbrs.map((a) => [a, type] as const)]))
 
+/** Whether a word is a road type or its abbreviation ("Road", "Rd"), as written after a road's name. */
+export function isRoadType(word: string): boolean {
+  return TYPE_BY_WORD.has(word)
+}
+
 // Capitalised words that start a sentence or phrase rather than a road's name.
 const LEADING = new Set(['The', 'A', 'On', 'In', 'At', 'Along', 'Near', 'Off', 'Onto', 'Into', 'From', 'To', 'Via', 'And', 'Of', 'Northbound', 'Southbound', 'Eastbound', 'Westbound'])
 const NAME_WORD = /^[A-Z][a-z'’]+(-[A-Z][a-z'’]+)?$/

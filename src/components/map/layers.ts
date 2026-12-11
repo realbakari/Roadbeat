@@ -6,6 +6,7 @@ import { addWarningAreas, addWarningMarkers } from './warningLayers'
 import { addHazardLayers } from './hazardLayers'
 import { addSpeedCameraLayers } from './speedCameraLayers'
 import { addFuelLayers } from './fuelLayers'
+import { lineUnderlay, mapInk, selectedRing } from '../../lib/mapInk'
 
 export const isLine = ['in', ['geometry-type'], ['literal', ['LineString', 'MultiLineString']]] as never
 
@@ -32,6 +33,7 @@ function lineWidth(z5: number, z10: number, z15: number, z19: number) {
 }
 
 export function addLayers(map: maplibregl.Map, mode: ColorMode) {
+  const ink = mapInk(mode)
   // OpenStreetMap building heights from the base map's own tiles, drawn under our layers.
   if (map.getSource('openmaptiles')) {
     map.addLayer({
@@ -161,8 +163,7 @@ export function addLayers(map: maplibregl.Map, mode: ColorMode) {
     filter: isLine,
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: {
-      'line-color': '#ffffff',
-      'line-opacity': 0.9,
+      ...lineUnderlay(mode, color),
       'line-width': lineWidth(3, 6, 12, 34),
     },
   })
@@ -269,7 +270,7 @@ export function addLayers(map: maplibregl.Map, mode: ColorMode) {
     filter: ['==', ['get', 'code'], ''],
     layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'none' },
     paint: {
-      'line-color': '#ffffff',
+      'line-color': ink.outline,
       'line-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0.9, 15.5, 0],
       'line-width': ['interpolate', ['linear'], ['zoom'], 7, 4, 14, 9],
     },
@@ -342,7 +343,7 @@ export function addLayers(map: maplibregl.Map, mode: ColorMode) {
       'text-offset': [0.9, 0],
       'text-optional': true,
     },
-    paint: { 'text-color': '#0f172a', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 },
+    paint: ink.label,
   })
   // Gauges: a water-level or rain glyph; a gauge with no recent reading is faded.
   map.addLayer({
@@ -367,7 +368,7 @@ export function addLayers(map: maplibregl.Map, mode: ColorMode) {
       'text-offset': [0.9, 0],
       'text-optional': true,
     },
-    paint: { 'text-color': '#0c4a6e', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 },
+    paint: ink.label,
   })
 
   // Translink stations and stops: stations as network-map dots, bus stops once zoomed in.
@@ -429,7 +430,7 @@ export function addLayers(map: maplibregl.Map, mode: ColorMode) {
         'text-offset': [0.8, 0],
         'text-optional': true,
       },
-      paint: { 'text-color': '#0f172a', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 },
+      paint: ink.label,
     })
   stopLabel('stops-station-label', 12, ['==', ['get', 'kind'], 'station'])
   stopLabel('stops-line-label', 9, ['==', ['get', 'key'], ''])
@@ -440,7 +441,7 @@ export function addLayers(map: maplibregl.Map, mode: ColorMode) {
     type: 'circle',
     source: 'vehicles',
     filter: ['==', ['get', 'key'], ''],
-    paint: { 'circle-color': '#2563eb', 'circle-opacity': 0.25, 'circle-radius': 18, 'circle-stroke-color': '#2563eb', 'circle-stroke-width': 2 },
+    paint: selectedRing(mode, '#2563eb', 18) as never,
   })
   map.addLayer({
     id: 'vehicles',
@@ -460,7 +461,7 @@ export function addLayers(map: maplibregl.Map, mode: ColorMode) {
       'text-allow-overlap': false,
       'text-optional': true,
     },
-    paint: { 'text-color': '#0f172a', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 },
+    paint: ink.label,
   })
 
   map.addLayer({
@@ -468,11 +469,8 @@ export function addLayers(map: maplibregl.Map, mode: ColorMode) {
     type: 'circle',
     source: 'event-markers',
     filter: ['==', ['get', 'id'], -1],
-    paint: {
-      'circle-color': color,
-      'circle-opacity': 0.3,
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 16, 12, 24],
-    },
+    // The crosshair (Reticle.tsx) marks the selected event, so its ring is left off here.
+    paint: { ...selectedRing(mode, color, ['interpolate', ['linear'], ['zoom'], 4, 16, 12, 24]), 'circle-stroke-width': 0 } as never,
   })
   // Red Alert/High icons are larger than Medium/Low; higher priority draws on top.
   map.addLayer({
@@ -485,8 +483,11 @@ export function addLayers(map: maplibregl.Map, mode: ColorMode) {
         'interpolate',
         ['linear'],
         ['zoom'],
+        // Zoomed out over the state, Medium and Low events shrink so Red Alerts and High stand out of the crowd in the south-east.
         4,
-        ['match', ['get', 'rank'], 0, 0.85, 1, 0.75, 0.65],
+        ['match', ['get', 'rank'], 0, 0.85, 1, 0.7, 0.5],
+        8,
+        ['match', ['get', 'rank'], 0, 1, 1, 0.9, 0.75],
         11,
         ['match', ['get', 'rank'], 0, 1.15, 1, 1.05, 0.95],
       ],
@@ -536,7 +537,7 @@ export function addLayers(map: maplibregl.Map, mode: ColorMode) {
     paint: {
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 4, 10, 5, 14, 7] as never,
       'circle-color': color,
-      'circle-stroke-color': '#ffffff',
+      'circle-stroke-color': ink.outline,
       'circle-stroke-width': 1,
       'circle-opacity': 0.9,
     },

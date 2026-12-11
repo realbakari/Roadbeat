@@ -2,7 +2,7 @@ import { Text } from '@cloudflare/kumo'
 import type { ReactNode } from 'react'
 
 /**
- * A titled section of a page. `hint` is a short line under the heading that
+ * A titled section of a page, headed by a small spaced label with a hairline (`.sheet-label`). `hint` is a short line under the heading that
  * says what the section holds or where it comes from; `icon` sits before the
  * heading and `action` (a button or toggle) at the end of its row.
  *
@@ -27,11 +27,7 @@ export function Section({
   spaced?: boolean
   children: ReactNode
 }) {
-  let heading = (
-    <Text as="h3" variant="heading">
-      {title}
-    </Text>
-  )
+  let heading = <h3 className="sheet-label min-w-0 flex-1">{title}</h3>
   if (icon)
     heading = (
       <div className="flex items-center gap-2">

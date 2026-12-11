@@ -10,6 +10,8 @@ const TZ = 'Australia/Brisbane'
 
 /** "4:05 pm" */
 export const brisbaneClock = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
+/** 24-hour time to the second (18:42:07), for a wall clock. */
+export const brisbaneClockSeconds = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
 /** "Sat 4:05 pm" */
 export const brisbaneDayClock = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' })
 /** "Sat, 17 Oct, 4:05 pm" */

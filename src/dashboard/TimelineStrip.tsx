@@ -21,7 +21,7 @@ export function TimelineStrip({ now, news }: { now: number; news: NewsSnapshot |
     <section aria-label="Replay the last 48 hours" className="grid shrink-0 gap-2">
       <Timeline now={now} state={state} history={history} error={error} run={replay?.run ?? null} className="shadow-none" />
       {replay && (
-        <div className="grid gap-2 rounded-xl bg-kumo-base px-4 py-3 text-sm ring ring-kumo-line md:grid-cols-[auto_1fr] md:items-start md:gap-6">
+        <div className="dash-panel grid gap-2 rounded-xl bg-kumo-base px-4 py-3 text-sm ring ring-kumo-line md:grid-cols-[auto_1fr] md:items-start md:gap-6">
           <div className="grid gap-0.5">
             <span className="text-xs font-medium text-kumo-warning">{replayLabel(replay.at)}</span>
             {counts && replay.run ? (

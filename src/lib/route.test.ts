@@ -65,6 +65,7 @@ describe('parseHash', () => {
 })
 
 describe('parsePath', () => {
+  it('reads the globe', () => expect(parsePath('/globe')).toEqual({ kind: 'globe' }))
   it('opens the dashboard, the status page, the timeline, a kiosk board, or the app', () => {
     expect(parsePath('/dashboard')).toEqual({ kind: 'dashboard' })
     expect(parsePath('/dashboard/')).toEqual({ kind: 'dashboard' })

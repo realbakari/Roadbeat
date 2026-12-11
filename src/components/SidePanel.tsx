@@ -46,6 +46,8 @@ interface Props {
   onOpenCamera: (key: string) => void
   onSelectEvent: (id: number) => void
   onRevealMap: () => void
+  /** Switches the map's Satellite view to the state's aerial photos. */
+  onShowAerial: () => void
   now: number
 
   panel: Panel
@@ -139,6 +141,11 @@ export function SidePanel(p: Props) {
         gauges={p.gauges}
         gaugeNotice={p.gaugeNotice}
         onOpenHref={p.onOpenHref}
+        stories={p.news.stories}
+        onShowAerial={() => {
+          p.onShowAerial()
+          p.onRevealMap()
+        }}
       />
     )
   }
@@ -180,7 +187,7 @@ export function SidePanel(p: Props) {
       />
     )
   }
-  if (p.selectedFire) return <FireDetail fire={p.selectedFire} now={now} onBack={back} />
+  if (p.selectedFire) return <FireDetail fire={p.selectedFire} now={now} onBack={back} stories={p.news.stories} onOpenHref={p.onOpenHref} />
   if (p.selectedGauge) {
     return <GaugeDetail gauge={p.selectedGauge} now={now} onBack={() => (history.length > 1 ? history.back() : onNavigate(''))} />
   }

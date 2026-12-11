@@ -134,7 +134,7 @@ export function NewsDetail({
               title="Official reports there now"
               hint="Reported by QLDTraffic and the Queensland Fire Department at the places this story names. They may not be the incident it describes."
             >
-              <ul className="grid gap-1">
+              <ul className="-mx-4 min-w-0 divide-y divide-kumo-line border-y border-kumo-line">
                 {official.events.map((e) => (
                   <OfficialRow key={`e${e.properties.id}`} onClick={() => onOpenHref(`event/${e.properties.id}`)}>
                     {e.properties.event_type} · {eventTitle(e)}
@@ -169,7 +169,7 @@ export function NewsDetail({
 function OfficialRow({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
     <li>
-      <button type="button" onClick={onClick} className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm ring ring-kumo-line hover:bg-kumo-tint">
+      <button type="button" onClick={onClick} className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-sm hover:bg-kumo-tint">
         <span className="min-w-0">{children}</span>
         <CaretRightIcon size={14} className="shrink-0 text-kumo-subtle" aria-hidden />
       </button>

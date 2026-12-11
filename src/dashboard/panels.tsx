@@ -188,7 +188,7 @@ export const PANEL_VIEWS: Partial<Record<PanelId, (d: DashboardData) => ReactNod
               key={r.gauge.id}
               label={r.gauge.name}
               detail={`${r.latest.toFixed(2)} m at ${timeOnly.format(r.at)}`}
-              value={<span className="text-kumo-danger">+{r.delta.toFixed(2)} m</span>}
+              value={`+${r.delta.toFixed(2)} m`}
               href={`/#gauge/${encodeURIComponent(r.gauge.id)}`}
             />
           ))}
@@ -242,7 +242,7 @@ export const PANEL_VIEWS: Partial<Record<PanelId, (d: DashboardData) => ReactNod
                 <span className="flex gap-2">
                   <span>AM {mmss(r.am)}</span>
                   {r.amChange != null && Math.abs(r.amChange) >= 5 && (
-                    <span className={r.amChange > 0 ? 'text-kumo-danger' : 'text-kumo-success'}>
+                    <span className="text-kumo-subtle">
                       {r.amChange > 0 ? '+' : '−'}
                       {mmss(Math.abs(r.amChange))}
                     </span>

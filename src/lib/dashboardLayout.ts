@@ -62,9 +62,28 @@ export function parseLayout(search: string): PanelId[] | null {
   return [...new Set(raw.split(',').map((s) => s.trim()).filter(isPanelId))]
 }
 
-/** The query string that names a layout, or '' for the default, so the default dashboard keeps its plain address. */
-export function layoutQuery(layout: PanelId[]): string {
-  return layout.join(',') === DEFAULT_LAYOUT.join(',') ? '' : `?${QUERY}=${layout.join(',')}`
+/** The query string that names a layout and look, or '' for the defaults, so the default dashboard keeps its plain address. */
+export function layoutQuery(layout: PanelId[], wall = false): string {
+  const parts = [...(layout.join(',') === DEFAULT_LAYOUT.join(',') ? [] : [`${QUERY}=${layout.join(',')}`]), ...(wall ? [`${LOOK}=wall`] : [])]
+  return parts.length ? `?${parts.join('&')}` : ''
+}
+
+export const LOOK_KEY = 'roadbeat-dashboard-look'
+const LOOK = 'look'
+
+/**
+ * Whether the dashboard uses its wall look (dark grid, monospace figures, hairline
+ * panels), for a screen on a wall: from the page link (?look=wall or ?look=standard)
+ * first, then this browser's last choice.
+ */
+export function initialWall(search: string, storage: Pick<Storage, 'getItem'>): boolean {
+  const look = new URLSearchParams(search).get(LOOK)
+  if (look === 'wall' || look === 'standard') return look === 'wall'
+  try {
+    return storage.getItem(LOOK_KEY) === 'wall'
+  } catch {
+    return false
+  }
 }
 
 /** The stored layout, or null when there is none or it no longer parses. */

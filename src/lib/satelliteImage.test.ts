@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseJmaTimes } from '../api/jmaHimawari'
 import TIMES from '../test/jmaTimes.json'
-import { satelliteTiles, type SatelliteFrames } from './satelliteImage'
+import { imageOnOpen, satelliteTiles, type SatelliteFrames } from './satelliteImage'
 
 const FRAMES: SatelliteFrames = { gibsTime: '2026-10-17T13:10:00Z', jmaFrame: parseJmaTimes(TIMES).at(-1)!, date: '2026-10-16' }
 
@@ -42,5 +42,19 @@ describe('satelliteTiles', () => {
   it('draws nothing until the chosen source has published something', () => {
     const none: SatelliteFrames = { gibsTime: null, jmaFrame: null, date: null }
     for (const s of ['infrared', 'jma-infrared', 'noaa20', 'terra'] as const) expect(satelliteTiles(s, none)).toBeNull()
+  })
+})
+
+describe('imageOnOpen', () => {
+  const brisbane: [number, number] = [153.02, -27.45]
+
+  it('picks the aerial photos when Satellite opens zoomed in over Queensland', () => {
+    expect(imageOnOpen('infrared', { center: brisbane, zoom: 15 })).toBe('qld-aerial')
+  })
+
+  it("keeps the reader's choice zoomed out, outside the photos' extent, or with no view yet", () => {
+    expect(imageOnOpen('infrared', { center: brisbane, zoom: 8 })).toBe('infrared')
+    expect(imageOnOpen('infrared', { center: [151.2, -33.87], zoom: 15 })).toBe('infrared')
+    expect(imageOnOpen('infrared', null)).toBe('infrared')
   })
 })

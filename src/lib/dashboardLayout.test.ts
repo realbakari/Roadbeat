@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_LAYOUT, initialLayout, layoutQuery, movePanel, panelsOf, parseLayout, storedLayout, togglePanel, type PanelId } from './dashboardLayout'
+import { DEFAULT_LAYOUT, initialLayout, initialWall, layoutQuery, movePanel, panelsOf, parseLayout, storedLayout, togglePanel, type PanelId } from './dashboardLayout'
 
 const storage = (value: string | null) => ({ getItem: () => value })
 
@@ -13,6 +13,8 @@ describe('parseLayout and layoutQuery', () => {
   it('writes a link only for a layout that differs from the default', () => {
     expect(layoutQuery(DEFAULT_LAYOUT)).toBe('')
     expect(layoutQuery(['news', 'air'])).toBe('?show=news,air')
+    expect(layoutQuery(DEFAULT_LAYOUT, true)).toBe('?look=wall')
+    expect(layoutQuery(['news'], true)).toBe('?show=news&look=wall')
   })
 })
 
@@ -38,5 +40,15 @@ describe('togglePanel and movePanel', () => {
     expect(movePanel(layout, 'districts', -1)).toEqual(layout)
     expect(movePanel(layout, 'news', 1)).toEqual(layout)
     expect(panelsOf(layout, 'tile')).toEqual(['districts', 'fires'])
+  })
+})
+
+describe('initialWall', () => {
+  const storage = (v: string | null) => ({ getItem: () => v })
+  it('takes the page link first, then this browser, then the standard look', () => {
+    expect(initialWall('?look=wall', storage(null))).toBe(true)
+    expect(initialWall('?look=standard', storage('wall'))).toBe(false)
+    expect(initialWall('', storage('wall'))).toBe(true)
+    expect(initialWall('?look=bogus', storage(null))).toBe(false)
   })
 })

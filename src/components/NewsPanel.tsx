@@ -1,6 +1,6 @@
-import { Banner, InputGroup, Loader, Select, Text } from '@cloudflare/kumo'
+import { Banner, Button, InputGroup, Loader, Select, Tabs, Text } from '@cloudflare/kumo'
 import { FunnelSimpleIcon, InfoIcon, MagnifyingGlassIcon, MapPinIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { NewsSnapshot } from '../api/newsTypes'
 import { filterStories, storyRegions, DEFAULT_STORY_FILTER, type NewsStory, type StoryFilter } from '../lib/newsStories'
 import { StoryRow } from './NewsStoryRow'
@@ -34,103 +34,129 @@ export function NewsPanel({ snapshot, error, stories, filter, onFilterChange, no
   const shown = useMemo(() => filterStories(stories, filter, now), [stories, filter, now])
   const failed = snapshot?.sources.filter((s) => !s.ok) ?? []
   const set = <K extends keyof StoryFilter>(k: K, v: StoryFilter[K]) => onFilterChange({ ...filter, [k]: v })
-  const filtered = filter.kind !== 'all' || filter.region !== 'all' || filter.outlet !== 'all' || filter.hours !== 48 || !!filter.query || !!filter.place || filter.live
-  // On phones the three dropdowns fold behind a Filters button; from tablet width up they always show.
+  const filtered = filter.kind !== 'all' || filter.region !== 'all' || filter.outlet !== 'all' || filter.hours !== 48 || !!filter.query || !!filter.place || filter.live || filter.roads
+  // Names a road, live blogs, the time window, the council area and the outlet fold behind the Filters button.
   const [moreOpen, setMoreOpen] = useState(false)
-  const dropdownsSet = [filter.hours !== 48, filter.region !== 'all', filter.outlet !== 'all'].filter(Boolean).length
+  // How many stories each source type would show, with the other filters as set.
+  const kindCounts = useMemo(
+    () => Object.fromEntries(KINDS.map((k) => [k.value, filterStories(stories, { ...filter, kind: k.value }, now).length])),
+    [stories, filter, now],
+  )
+  // Every filter in use but the search and the source type, which show where they're set.
+  const chosen: { key: string; label: string; mark?: ReactNode; remove: () => void }[] = [
+    ...(filter.place ? [{ key: 'place', label: `Naming ${filter.place}`, mark: <MapPinIcon size={14} aria-hidden />, remove: () => set('place', null) }] : []),
+    ...(filter.roads ? [{ key: 'roads', label: 'Names a road', remove: () => set('roads', false) }] : []),
+    ...(filter.live ? [{ key: 'live', label: 'Live blogs', remove: () => set('live', false) }] : []),
+    ...(filter.hours !== 48 ? [{ key: 'hours', label: `Last ${filter.hours} hours`, remove: () => set('hours', 48) }] : []),
+    ...(filter.region !== 'all' ? [{ key: 'region', label: filter.region === 'unlocated' ? 'No council area' : filter.region, remove: () => set('region', 'all') }] : []),
+    ...(filter.outlet !== 'all' ? [{ key: 'outlet', label: filter.outlet, remove: () => set('outlet', 'all') }] : []),
+  ]
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="grid gap-2 border-b border-kumo-line px-4 pt-3 pb-3">
-        <InputGroup>
-          <InputGroup.Addon>
-            <MagnifyingGlassIcon />
-          </InputGroup.Addon>
-          <InputGroup.Input aria-label="Search news" placeholder="Search headlines and places" value={filter.query} onChange={(e) => set('query', e.target.value)} />
-        </InputGroup>
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Source type">
-          {KINDS.map((k) => (
-            <button
-              key={k.value}
-              type="button"
-              aria-pressed={filter.kind === k.value}
-              onClick={() => set('kind', k.value)}
-              className={chipClass(filter.kind === k.value)}
-            >
-              {k.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            aria-pressed={filter.live}
-            onClick={() => set('live', !filter.live)}
-            className={chipClass(filter.live)}
-          >
-            Live blogs
-          </button>
-          <button
-            type="button"
+      <div className="grid gap-2.5 border-b border-kumo-line px-4 pt-3 pb-3">
+        <div className="flex gap-2">
+          <InputGroup className="min-w-0 flex-1">
+            <InputGroup.Addon>
+              <MagnifyingGlassIcon />
+            </InputGroup.Addon>
+            <InputGroup.Input aria-label="Search news" placeholder="Search headlines and places" value={filter.query} onChange={(e) => set('query', e.target.value)} />
+            {filter.query && (
+              <InputGroup.Button variant="ghost" shape="square" aria-label="Clear search" icon={<XIcon />} onClick={() => set('query', '')} />
+            )}
+          </InputGroup>
+          <Button
+            variant="secondary"
+            className="shrink-0"
+            icon={<FunnelSimpleIcon />}
             aria-expanded={moreOpen}
             aria-controls="news-more-filters"
             onClick={() => setMoreOpen((v) => !v)}
-            className={chipClass(moreOpen || !!dropdownsSet, 'ml-auto md:hidden')}
           >
-            <FunnelSimpleIcon size={14} aria-hidden /> Filters{dropdownsSet ? ` (${dropdownsSet})` : ''}
-          </button>
+            Filters{chosen.length > 0 && <span className="tabular-nums text-kumo-subtle">{chosen.length}</span>}
+          </Button>
         </div>
-        <div id="news-more-filters" className={`${moreOpen ? 'grid' : 'hidden'} grid-cols-3 gap-2 md:grid`}>
-          <Select
-            aria-label="Time window"
-            size="sm"
-            className="w-full"
-            value={String(filter.hours)}
-            onValueChange={(v) => set('hours', v === '6' ? 6 : v === '24' ? 24 : 48)}
-            items={{ '6': 'Last 6 hours', '24': 'Last 24 hours', '48': 'Last 48 hours' }}
-          />
-          <Select
-            aria-label="Council area"
-            size="sm"
-            className="w-full"
-            value={filter.region}
-            onValueChange={(v) => set('region', (v as string) ?? 'all')}
-            items={{
-              all: 'All areas',
-              unlocated: 'No council area',
-              ...Object.fromEntries(regions.map((r) => [r.lga, `${r.lga} (${r.count})`])),
-            }}
-          />
-          <Select
-            aria-label="Outlet"
-            size="sm"
-            className="w-full"
-            value={filter.outlet}
-            onValueChange={(v) => set('outlet', (v as string) ?? 'all')}
-            items={{ all: 'All sources', ...Object.fromEntries(outlets.map((o) => [o, o])) }}
-          />
-        </div>
-        {filter.place && (
-          <button
-            type="button"
-            onClick={() => set('place', null)}
-            className="inline-flex w-fit items-center gap-1.5 rounded-md bg-kumo-tint py-1 pr-2 pl-2.5 text-sm text-kumo-strong ring ring-kumo-brand hover:bg-kumo-recessed"
-            title="Show stories from everywhere"
-          >
-            <MapPinIcon size={14} aria-hidden /> Naming {filter.place}
-            <XIcon size={12} aria-label="Clear" aria-hidden={false} role="img" />
-          </button>
+        {/* The filters in use, each removable, while the full set is folded behind the Filters button. */}
+        {chosen.length > 0 && !moreOpen && (
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filters in use">
+            {chosen.map((c) => (
+              <button key={c.key} type="button" onClick={c.remove} aria-label={`Remove filter: ${c.label}`} className={chipClass(false)}>
+                {c.mark}
+                {c.label}
+                <XIcon size={12} weight="bold" className="text-kumo-subtle" aria-hidden />
+              </button>
+            ))}
+            <Button size="xs" variant="ghost" onClick={() => onFilterChange({ ...DEFAULT_STORY_FILTER, kind: filter.kind, query: filter.query })}>
+              Clear all
+            </Button>
+          </div>
         )}
+        <div id="news-more-filters" className={`${moreOpen ? 'grid' : 'hidden'} gap-2.5`}>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              aria-pressed={filter.roads}
+              onClick={() => set('roads', !filter.roads)}
+              className={chipClass(filter.roads)}
+              title="Stories whose headline or summary names a road"
+            >
+              Names a road
+            </button>
+            <button type="button" aria-pressed={filter.live} onClick={() => set('live', !filter.live)} className={chipClass(filter.live)}>
+              Live blogs only
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <Select
+              aria-label="Time window"
+              size="sm"
+              className="w-full"
+              value={String(filter.hours)}
+              onValueChange={(v) => set('hours', v === '6' ? 6 : v === '24' ? 24 : 48)}
+              items={{ '6': 'Last 6 hours', '24': 'Last 24 hours', '48': 'Last 48 hours' }}
+            />
+            <Select
+              aria-label="Council area"
+              size="sm"
+              className="w-full"
+              value={filter.region}
+              onValueChange={(v) => set('region', (v as string) ?? 'all')}
+              items={{
+                all: 'All areas',
+                unlocated: 'No council area',
+                ...Object.fromEntries(regions.map((r) => [r.lga, `${r.lga} (${r.count})`])),
+              }}
+            />
+            <Select
+              aria-label="Outlet"
+              size="sm"
+              className="w-full"
+              value={filter.outlet}
+              onValueChange={(v) => set('outlet', (v as string) ?? 'all')}
+              items={{ all: 'All sources', ...Object.fromEntries(outlets.map((o) => [o, o])) }}
+            />
+          </div>
+        </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-b border-kumo-line px-4 py-2">
-        <Text variant="secondary" size="sm">
-          <span className="tabular-nums">{shown.length}</span> {shown.length === 1 ? 'story' : 'stories'}
-          {snapshot && <> · feeds read <RelativeTime at={snapshot.fetchedAt} now={now} /></>}
-        </Text>
-        {filtered && (
-          <button type="button" className="text-sm text-kumo-link hover:underline" onClick={() => onFilterChange(DEFAULT_STORY_FILTER)}>
-            Clear filters
-          </button>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-kumo-line px-4 py-2">
+        <Tabs
+          size="sm"
+          value={filter.kind}
+          onValueChange={(v) => set('kind', v as StoryFilter['kind'])}
+          tabs={KINDS.map((k) => ({
+            value: k.value,
+            label: <span>{k.label} <span className="text-kumo-subtle tabular-nums">{kindCounts[k.value]}</span></span>,
+          }))}
+        />
+        {snapshot && (
+          <span className="text-xs text-kumo-subtle">
+            Feeds read <RelativeTime at={snapshot.fetchedAt} now={now} />
+          </span>
         )}
+        <span role="status" className="sr-only">
+          {shown.length} {shown.length === 1 ? 'story' : 'stories'}
+        </span>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">

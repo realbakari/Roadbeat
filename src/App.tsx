@@ -50,7 +50,9 @@ import { useLastVisit } from './hooks/useLastVisit'
 import { crossingStatus } from './lib/crossings'
 import { majorIncidents } from './lib/majorIncidents'
 import { feedStatus } from './lib/feedAge'
-import { isAerial, isGibsLive, jmaProduct, SATELLITE_SOURCES, satelliteTiles, type SatelliteSource } from './lib/satelliteImage'
+import { mapStatus } from './lib/mapStatus'
+import { MapStatusLine } from './components/map/MapStatusLine'
+import { imageOnOpen, isAerial, isGibsLive, jmaProduct, SATELLITE_SOURCES, satelliteTiles, type SatelliteSource } from './lib/satelliteImage'
 import { QLD_AERIAL_ACKNOWLEDGEMENT } from './api/qldImagery'
 import { frameAt, recentFrames } from './lib/frames'
 import { brisbaneDate } from './lib/aest'
@@ -140,9 +142,10 @@ export function App() {
   )
 
   const [newsFilter, setNewsFilter] = useState<StoryFilter>(DEFAULT_STORY_FILTER)
-  // The news snapshot also carries council centres, cameras and outages, so it is read whenever any of those shows.
+  // The news snapshot also carries council centres, cameras and outages, so it is read whenever any of those shows,
+  // and on an event or fire page, which lists stories naming its place.
   const news = useNews(
-    panel === 'news' || timelineOpen || !!sel.locality || layers.news || layers.councilCentres || layers.outages || layers.webcams || layers.floodcams || sel.place?.kind === 'centre' || sel.place?.kind === 'outage' || alertSettings.kinds.news || alertSettings.kinds.newsOfficial,
+    panel === 'news' || timelineOpen || !!sel.locality || sel.event != null || !!sel.fire || layers.news || layers.councilCentres || layers.outages || layers.webcams || layers.floodcams || sel.place?.kind === 'centre' || sel.place?.kind === 'outage' || alertSettings.kinds.news || alertSettings.kinds.newsOfficial,
   )
   const stories = useMemo(() => (news.snapshot ? groupStories(news.snapshot.items) : null), [news.snapshot])
   // Council dashboard cameras join QLDTraffic's, less any QLDTraffic already publishes.
@@ -609,6 +612,10 @@ export function App() {
                 onOpenCamera={(k) => openKey(`camera/${k}`)}
                 onSelectEvent={selectEvent}
                 onRevealMap={revealMap}
+                onShowAerial={() => {
+                  setSatelliteSource('qld-aerial')
+                  setBase('satellite')
+                }}
                 now={now}
                 panel={panel}
                 onPanelChange={choosePanel}
@@ -688,7 +695,7 @@ export function App() {
             id={VIEW_IDS.map}
             tabIndex={-1}
             aria-label="Map"
-            className={`${mobileView === 'map' ? 'block' : 'hidden'} relative outline-none min-w-0 flex-1 ${panelMode === 'expanded' ? 'md:hidden' : 'md:block'}`}
+            className={`map-console ${mobileView === 'map' ? 'block' : 'hidden'} relative outline-none min-w-0 flex-1 ${panelMode === 'expanded' ? 'md:hidden' : 'md:block'}`}
           >
             {/* Edge tab, as in Google Maps: hide the panel for a full map, or bring it back. */}
             <button
@@ -704,7 +711,7 @@ export function App() {
               <Button
                 size="sm"
                 icon={<SidebarSimpleIcon />}
-                className="absolute bottom-16 left-3 z-20 hidden shadow-md md:inline-flex"
+                className="absolute bottom-28 left-3 z-20 hidden shadow-md md:inline-flex"
                 onClick={() => setPanelMode('normal')}
               >
                 Show panel
@@ -795,7 +802,10 @@ export function App() {
               gaugeNotice={gaugeNotice}
               hotspotState={{ hasData: hot.hotspots != null, error: hot.error, fetchedAt: hot.fetchedAt, newest: hot.hotspots?.[0]?.observedAt ?? null, now }}
               base={base}
-              onBaseChange={setBase}
+              onBaseChange={(b) => {
+                if (b === 'satellite' && base !== 'satellite') setSatelliteSource(imageOnOpen(satelliteSource, mapView))
+                setBase(b)
+              }}
               times={{ latest: layerTimesNow, now }}
               aside={
                 suggestion && (
@@ -843,9 +853,12 @@ export function App() {
                 />
               </>
             ) : (
-              <Button size="sm" icon={<ClockCounterClockwiseIcon />} className="absolute right-3 bottom-10 z-10 shadow-md" title="Replay the last 48 hours as it was published" onClick={() => setTimelineOpen(true)}>
-                Replay
-              </Button>
+              <>
+                <MapStatusLine status={mapStatus(visible.length, fetchedAt, error, now)} className="absolute bottom-14 left-3 z-10 max-md:hidden" />
+                <Button size="sm" icon={<ClockCounterClockwiseIcon />} className="absolute right-3 bottom-10 z-10 shadow-md" title="Replay the last 48 hours as it was published" onClick={() => setTimelineOpen(true)}>
+                  Replay
+                </Button>
+              </>
             )}
             {vehicleFilter && layers.vehicles && (
               // On phones it sits a row above the Replay button, which shares its line at bottom-10.

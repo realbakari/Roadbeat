@@ -1,4 +1,5 @@
 import { Badge, Text } from '@cloudflare/kumo'
+import { TypeBadge } from './TypeBadge'
 import { BellIcon, BellRingingIcon, ClockCounterClockwiseIcon, ProhibitIcon } from '@phosphor-icons/react'
 import type { TrafficEvent } from '../api/types'
 import { priorityBadge, typeMeta } from '../lib/eventMeta'
@@ -53,7 +54,6 @@ interface Props {
 
 export function EventCard({ event, now, distanceKm, upcoming, onSelect, headingAs = 'h3', watched = false, onToggleWatch, localities, onOpenPlace, isNew = false }: Props) {
   const p = event.properties
-  const meta = typeMeta(p.event_type)
   const pr = priorityBadge(p.event_priority)
   const subtype = clean(p.event_subtype)
   const impact = impactLine(event)
@@ -139,7 +139,7 @@ export function EventCard({ event, now, distanceKm, upcoming, onSelect, headingA
               New<span className="sr-only"> since your last visit</span>
             </Badge>
           )}
-          <Badge variant={meta.badge}>{subtype ? `${p.event_type} · ${subtype}` : p.event_type}</Badge>
+          <TypeBadge type={p.event_type}>{subtype ? `${p.event_type} · ${subtype}` : p.event_type}</TypeBadge>
           <Badge variant={pr.variant} appearance={pr.appearance}>
             {p.event_priority}
           </Badge>

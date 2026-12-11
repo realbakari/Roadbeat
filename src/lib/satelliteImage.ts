@@ -80,3 +80,19 @@ export function satelliteTiles(source: SatelliteSource, f: SatelliteFrames): Sat
     attribution: HIMAWARI_CREDIT,
   }
 }
+
+/** From this zoom in, the weather images (2 km to 375 m a pixel) show nothing of the ground. */
+export const AERIAL_FROM_ZOOM = 11
+
+/**
+ * The image to show when the reader turns on Satellite: zoomed in to street
+ * level inside the aerial photos' extent, the state's aerial photos, since a
+ * weather image is a blur there (and black at night). Anywhere else, the
+ * reader's own choice.
+ */
+export function imageOnOpen(current: SatelliteSource, view: { center: [number, number]; zoom: number } | null): SatelliteSource {
+  if (!view || view.zoom < AERIAL_FROM_ZOOM || isAerial(current)) return current
+  const [lng, lat] = view.center
+  const [w, s, e, n] = QLD_AERIAL_BOUNDS
+  return lng >= w && lng <= e && lat >= s && lat <= n ? 'qld-aerial' : current
+}

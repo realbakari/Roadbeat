@@ -1,5 +1,5 @@
 import { Button, DropdownMenu, Text, Tooltip } from '@cloudflare/kumo'
-import {
+import { GlobeHemisphereEastIcon,
   BriefcaseIcon,
   ArrowClockwiseIcon,
   ArrowsInSimpleIcon,
@@ -289,6 +289,9 @@ export function AppHeader({
             )}
             <DropdownMenu.LinkItem href="/timeline" icon={RowsIcon}>
               Timeline of every source
+            </DropdownMenu.LinkItem>
+            <DropdownMenu.LinkItem href="/globe" icon={GlobeHemisphereEastIcon}>
+              Globe: events and satellites
             </DropdownMenu.LinkItem>
             <DropdownMenu.LinkItem href="/dashboard" icon={SquaresFourIcon}>
               Network dashboard

@@ -34,6 +34,9 @@ import { CrashLayer } from './CrashLayer'
 import { CameraThumbs, PinnedCamera } from './map/CameraOverlays'
 import type { CrossingStatus } from '../lib/crossings'
 import { MapCard } from './map/MapCard'
+import { Reticle } from './map/Reticle'
+import { aestTime } from '../lib/aest'
+import { eventAnchor } from '../lib/eventAnchor'
 import type { MapCard as MapCardData } from '../lib/mapCard'
 import { boundsOf, clearanceFeatures, clearwayFeatures, councilEventFeatures, councilPlaceFeatures, fireFeatures, gaugeFeatures, newsFeatures, newsRoadFeatures, councilCentreFeatures, outageFeatures, airFeatures, hotspotFeatures, setData, signalFeatures, withLabels } from './map/features'
 import type { NewsStory } from '../lib/newsStories'
@@ -41,7 +44,9 @@ import type { CouncilCentre, Outage } from '../api/newsTypes'
 import type { AirStation } from '../api/airQuality'
 import type { Hotspot } from '../api/hotspots'
 import { SatelliteImagery } from './map/SatelliteImagery'
+import { MapCentreReadout } from './map/MapCentreReadout'
 import { MapTools } from './map/MapTools'
+import { graticule } from './look/graticule'
 import { cycloneFeatures, nswFireFeatures, nswHazardFeatures, pastCycloneFeatures } from './map/hazardLayers'
 import type { NswFire } from '../api/nswFires'
 import type { NswHazard } from '../api/nswHazards'
@@ -60,6 +65,7 @@ import { useFitEvent } from './map/useFitEvent'
 import { prefersReducedMotion, useSignalAnimation } from './map/useSignalAnimation'
 import { brandedName, byBrand, cheapestIn, useFuelBrands, useFuelLabel, type ViewBounds } from '../lib/fuelBrands'
 import { centsText } from '../api/fuelStations'
+import { darkBasemapPaint } from '../lib/darkBasemap'
 
 // Vite pre-bundles maplibre-gl away from its sibling worker file, so point at it explicitly.
 maplibregl.setWorkerUrl(workerUrl)
@@ -283,6 +289,9 @@ export function TrafficMap(props: Props) {
   const places = useMemo(() => placeMarkers(restAreas, dumpPoints, waze), [restAreas, dumpPoints, waze])
   const truckData = useMemo(() => truckLines(trucks), [trucks])
   const selectedId = selectedEvent?.properties.id ?? -1
+  const reticleAt = useMemo(() => (selectedEvent ? eventAnchor(selectedEvent) : null), [selectedEvent])
+  const reticleUpdated = Date.parse(selectedEvent?.properties.last_updated ?? selectedEvent?.properties.published ?? '')
+  const reticleNote = Number.isNaN(reticleUpdated) ? undefined : `QLDTraffic updated ${aestTime(reticleUpdated, now)}`
 
   // Map event listeners are registered once; they read the latest props through this ref.
   const handlers = useRef(props)
@@ -324,6 +333,17 @@ export function TrafficMap(props: Props) {
     m.on('load', reportView)
 
     m.on('style.load', async () => {
+      // The standard dark base map's names and minor streets are too faint to read at street level.
+      if (appliedStyle.current === STYLES.dark) {
+        for (const c of darkBasemapPaint(m.getStyle().layers.map((l) => l.id))) m.setPaintProperty(c.layer, c.property, c.value)
+      }
+      // A faint 5° grid under the names, fading out by street level, as on the globe.
+      const firstSymbol = m.getStyle().layers.find((l) => l.type === 'symbol')?.id
+      if (!m.getSource('graticule')) m.addSource('graticule', { type: 'geojson', data: graticule(5) })
+      if (!m.getLayer('graticule')) {
+        const dark = handlers.current.mode === 'dark'
+        m.addLayer({ id: 'graticule', type: 'line', source: 'graticule', maxzoom: 10, paint: { 'line-color': dark ? '#7dd3fc' : '#0284c7', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 3, dark ? 0.4 : 0.35, 9, 0.1], 'line-width': 1, 'line-dasharray': [4, 4] } }, firstSymbol)
+      }
       await ensureIcons(m)
       addLayers(m, handlers.current.mode)
       setReady((n) => n + 1)
@@ -584,6 +604,7 @@ export function TrafficMap(props: Props) {
     <div className="relative h-full w-full">
       <div ref={container} className="h-full w-full" aria-label="Traffic map" role="region" />
       <RainRadar map={map} enabled={layers.radar} ready={ready} />
+      <MapCentreReadout map={map} className="absolute bottom-[6.5rem] left-3 z-10 max-md:hidden" />
       <MapTools map={map} layers={layers} sources={imageSources} readable={READABLE} onLocate={onLocate} locating={locating} located={userLocation != null} />
       <SatelliteImagery map={map} ready={ready} image={satelliteImage} />
       {map && <CrashLayer map={map} ready={ready} enabled={layers.crashes} filter={crashFilter} />}
@@ -599,6 +620,7 @@ export function TrafficMap(props: Props) {
       {map && selectedCamera && (
         <PinnedCamera map={map} camera={selectedCamera} now={now} onClose={props.onCloseCamera} onOpenLocality={props.onOpenLocality} crossing={props.cameraCrossing} onOpenEvent={props.onSelectEvent} />
       )}
+      {map && reticleAt && <Reticle key={selectedId} map={map} position={reticleAt} note={reticleNote} photo={!!satelliteImage} />}
       {map && card && !selectedCamera && <MapCard key={card.key} map={map} card={card} onDetails={props.onCardDetails} onClose={props.onCardClose} />}
       {/* The cheapest in view, in words as well as the green tag; opens the station. */}
       {cheapest && (

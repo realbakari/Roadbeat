@@ -1,4 +1,5 @@
 import type { NewsPlace } from '../api/newsTypes.js'
+import { isRoadType } from './newsRoads.js'
 
 /** A gazetteer row as scripts/build-places.mjs writes it: name, longitude, latitude, council area. */
 export type GazetteerRow = [string, number, number, string]
@@ -43,7 +44,8 @@ export function placeIndex(rows: GazetteerRow[]): PlaceIndex {
 /**
  * Queensland places named in a text, by exact, case-sensitive match of whole
  * words against the gazetteer, longest name first: "Burpengary East" wins over
- * "Burpengary". A possessive ("Toowoomba's") or "-based" ("Cairns-based") still matches. Each place appears
+ * "Burpengary". A possessive ("Toowoomba's") or "-based" ("Cairns-based") still matches, but a
+ * name that starts a road's name ("Gympie Road", "Hamilton Rd") doesn't. Each place appears
  * once, in the order first named. Nothing is inferred: a text that names no
  * gazetteer place returns no places.
  */
@@ -68,6 +70,11 @@ export function locate(text: string, index: PlaceIndex): NewsPlace[] {
     }
     if (!hit) {
       i++
+      continue
+    }
+    // A place name followed by a road type names the road, not the place: Hamilton Road runs through Wavell Heights.
+    if (isRoadType(words[i + len] ?? '')) {
+      i += len + 1
       continue
     }
     if (!seen.has(hit[0])) {

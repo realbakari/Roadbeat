@@ -21,8 +21,8 @@ export function ClearwayBody({ c, now }: { c: Clearway; now: number }) {
         <Text size="sm" variant="secondary">
           Signed times
         </Text>
-        <span className="text-xl font-semibold">{c.times ?? 'Not published'}</span>
-        <span className={`text-sm font-medium ${on ? 'text-kumo-danger' : 'text-kumo-subtle'}`}>
+        <span className="text-lg font-semibold">{c.times ?? 'Not published'}</span>
+        <span className={`text-sm ${on ? 'font-semibold text-kumo-strong' : 'text-kumo-subtle'}`}>
           {on == null ? "Roadbeat couldn't read these times, so it doesn't say whether the clearway is in effect." : on ? 'In effect now: no stopping or parking' : 'Not in effect right now'}
         </span>
       </div>

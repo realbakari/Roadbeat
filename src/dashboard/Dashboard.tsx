@@ -1,6 +1,6 @@
 import { Button } from '@cloudflare/kumo'
-import { ArrowLeftIcon, ArrowsOutIcon, MoonIcon, SlidersHorizontalIcon, SunIcon } from '@phosphor-icons/react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ArrowLeftIcon, ArrowsOutIcon, MonitorIcon, MoonIcon, SlidersHorizontalIcon, SunIcon } from '@phosphor-icons/react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { alertActive, isAccessibilityAlert, modeOf } from '../api/translink'
 import { useColorMode } from '../hooks/useColorMode'
 import { useAirQuality, useBushfires } from '../hooks/useHazardFeeds'
@@ -10,7 +10,7 @@ import { useNews } from '../hooks/useNews'
 import { useNow } from '../hooks/useNow'
 import { useTrafficData } from '../hooks/useRoadFeeds'
 import { busiestSignals, closuresAndCrashesByDistrict, currentEvents, fastestRising, firesByLevel, corridorReport, footTraffic, latestEvents, punctuality, upcomingEvents } from '../lib/dashboard'
-import { initialLayout, LAYOUT_KEY, layoutQuery, panelsOf, type PanelId } from '../lib/dashboardLayout'
+import { initialLayout, initialWall, LAYOUT_KEY, layoutQuery, LOOK_KEY, panelsOf, type PanelId } from '../lib/dashboardLayout'
 import { feedAnnouncement } from '../lib/feedAge'
 import { groupStories, headlineStories } from '../lib/newsStories'
 import { CustomiseDialog } from './CustomiseDialog'
@@ -23,19 +23,30 @@ import { WhatsHappening } from './WhatsHappening'
 import { brisbaneDayDateTime as clock, brisbaneDayKey as dayKey } from '../lib/aest'
 import { RelativeTime } from '../components/ui/RelativeTime'
 
-/** The layout, kept in this browser and in the page link as it changes. */
+// The wall map brings in MapLibre, so it loads only when the wall look is on.
+const WallMap = lazy(() => import('./WallMap').then((m) => ({ default: m.WallMap })))
+
+/** The layout and look, kept in this browser and in the page link as they change. */
 function useLayout() {
   const [layout, setLayout] = useState<PanelId[]>(() => initialLayout(location.search, localStorage))
-  const change = useCallback((next: PanelId[]) => {
-    setLayout(next)
+  const [wall, setWall] = useState(() => initialWall(location.search, localStorage))
+  const save = (key: string, value: string, next: { layout: PanelId[]; wall: boolean }) => {
     try {
-      localStorage.setItem(LAYOUT_KEY, JSON.stringify(next))
+      localStorage.setItem(key, value)
     } catch {
-      // Storage blocked: the layout lasts for this visit, and the link still carries it.
+      // Storage blocked: the choice lasts for this visit, and the link still carries it.
     }
-    history.replaceState(null, '', `${location.pathname}${layoutQuery(next)}${location.hash}`)
-  }, [])
-  return [layout, change] as const
+    history.replaceState(null, '', `${location.pathname}${layoutQuery(next.layout, next.wall)}${location.hash}`)
+  }
+  const change = (next: PanelId[]) => {
+    setLayout(next)
+    save(LAYOUT_KEY, JSON.stringify(next), { layout: next, wall })
+  }
+  const toggleWall = () => {
+    setWall(!wall)
+    save(LOOK_KEY, wall ? 'standard' : 'wall', { layout, wall: !wall })
+  }
+  return { layout, setLayout: change, wall, toggleWall }
 }
 
 /**
@@ -46,7 +57,7 @@ function useLayout() {
  */
 export function Dashboard() {
   const now = useNow(15_000)
-  const [layout, setLayout] = useLayout()
+  const { layout, setLayout, wall, toggleWall } = useLayout()
   const [customising, setCustomising] = useState(false)
   const has = (id: PanelId) => layout.includes(id)
 
@@ -104,7 +115,7 @@ export function Dashboard() {
   }, [layout])
 
   return (
-    <div role="main" className="flex h-full flex-col gap-4 overflow-y-auto bg-kumo-canvas p-4 xl:p-6 tv:overflow-hidden">
+    <div role="main" className={`flex h-full flex-col gap-4 overflow-y-auto bg-kumo-canvas p-4 xl:p-6 tv:overflow-hidden ${wall ? 'dash-wall' : ''}`}>
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <a href="/" className="flex items-center gap-2" title="Open the full app">
           <img src="/favicon.svg" alt="" className="size-8" />
@@ -126,6 +137,9 @@ export function Dashboard() {
           <Button variant="ghost" size="sm" icon={<SlidersHorizontalIcon />} onClick={() => setCustomising(true)}>
             Customise
           </Button>
+          <Button variant="ghost" size="sm" icon={<MonitorIcon />} aria-pressed={wall} onClick={toggleWall} title="A dark grid with monospace figures, for a screen on a wall">
+            Wall look{wall ? ': on' : ''}
+          </Button>
           <Button variant="ghost" shape="square" aria-label="Back to the app" icon={<ArrowLeftIcon />} onClick={() => location.assign('/')} />
           <Button variant="ghost" shape="square" aria-label="Toggle colour mode" icon={mode === 'dark' ? <SunIcon /> : <MoonIcon />} onClick={toggle} />
           <Button variant="ghost" shape="square" aria-label="Full screen" icon={<ArrowsOutIcon />} onClick={() => void document.documentElement.requestFullscreen?.().catch(() => {})} />
@@ -138,28 +152,48 @@ export function Dashboard() {
         </p>
       )}
 
-      {stats.length > 0 && (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-          {stats.map((id) => (
+      {wall ? (
+        // The wall look puts the map first: the chosen counts, the latest events and the headlines sit over its corners.
+        <Suspense fallback={<div className="flex-1" />}>
+        <WallMap
+          events={current}
+          latest={ticker.slice(0, 6)}
+          stats={stats.map((id) => (
             <PanelSlot key={id}>{render(id)}</PanelSlot>
           ))}
-        </div>
+          headlines={showNews ? <WhatsHappening stories={headlines} now={now} /> : null}
+          now={now}
+          readAt={fetchedAt}
+          failed={data.failed.road}
+        />
+        </Suspense>
+      ) : (
+        <>
+        {stats.length > 0 && (
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+            {stats.map((id) => (
+              <PanelSlot key={id}>{render(id)}</PanelSlot>
+            ))}
+          </div>
+        )}
+
+        {showNews && <WhatsHappening stories={headlines} now={now} />}
+
+        {tiles.length > 0 && (
+          // On a screen wide and tall enough (tv:), the panels share the space left on the page; below that they take their natural height and the page scrolls.
+          <div className={`grid gap-4 md:grid-cols-2 xl:grid-cols-4 tv:min-h-0 tv:flex-1 ${tiles.length > 4 ? 'tv:grid-rows-2' : 'tv:grid-rows-1'}`}>
+            {tiles.map((id) => (
+              <PanelSlot key={id}>{render(id)}</PanelSlot>
+            ))}
+          </div>
+        )}
+
+        {has('ticker') && <Ticker events={ticker} now={now} />}
+
+        {has('timeline') && <TimelineStrip now={now} news={news} />}
+
+        </>
       )}
-
-      {showNews && <WhatsHappening stories={headlines} now={now} />}
-
-      {tiles.length > 0 && (
-        // On a screen wide and tall enough (tv:), the panels share the space left on the page; below that they take their natural height and the page scrolls.
-        <div className={`grid gap-4 md:grid-cols-2 xl:grid-cols-4 tv:min-h-0 tv:flex-1 ${tiles.length > 4 ? 'tv:grid-rows-2' : 'tv:grid-rows-1'}`}>
-          {tiles.map((id) => (
-            <PanelSlot key={id}>{render(id)}</PanelSlot>
-          ))}
-        </div>
-      )}
-
-      {has('ticker') && <Ticker events={ticker} now={now} />}
-
-      {has('timeline') && <TimelineStrip now={now} news={news} />}
 
       <CustomiseDialog open={customising} onOpenChange={setCustomising} layout={layout} onChange={setLayout} />
     </div>
@@ -168,5 +202,5 @@ export function Dashboard() {
 
 /** Keeps a panel's place in the grid even while its view is empty, so the layout doesn't jump as feeds answer. */
 function PanelSlot({ children }: { children: React.ReactNode }) {
-  return <>{children ?? <div className="rounded-xl bg-kumo-base ring ring-kumo-line" aria-hidden />}</>
+  return <>{children ?? <div className="dash-panel rounded-xl bg-kumo-base ring ring-kumo-line" aria-hidden />}</>
 }

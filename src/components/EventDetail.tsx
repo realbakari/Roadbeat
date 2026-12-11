@@ -1,4 +1,6 @@
 import { Badge, Banner, Button, Text } from '@cloudflare/kumo'
+import { latLngText } from '../lib/coords'
+import { TypeBadge } from './TypeBadge'
 import {
   ArrowLeftIcon,
   BellIcon,
@@ -11,7 +13,7 @@ import {
 } from '@phosphor-icons/react'
 import { useMemo } from 'react'
 import type { Camera, TrafficEvent } from '../api/types'
-import { FLOOD_ADVICE, priorityBadge, typeMeta } from '../lib/eventMeta'
+import { FLOOD_ADVICE, priorityBadge } from '../lib/eventMeta'
 import { clean, formatDateTime, titleCase } from '../lib/format'
 import { isClosure } from '../lib/filters'
 import { startLabel } from '../lib/eventStatus'
@@ -30,9 +32,13 @@ import { ReportChange } from './ReportChange'
 import { eventShareText } from '../lib/shareText'
 import { ExternalLink, InlineLink, linkClass } from './ui/Links'
 import { Section } from './ui/Section'
+import { ClosestLook } from './ClosestLook'
 import { Facts } from './ui/Facts'
 import { RelativeTime } from './ui/RelativeTime'
 import { EventPlace } from './EventPlace'
+import { StoriesNamingPlace } from './StoriesNamingPlace'
+import { storiesAtEvent } from '../lib/newsOfficial'
+import type { NewsStory } from '../lib/newsStories'
 import { useLocalityIndex } from '../hooks/useLocality'
 
 interface Props {
@@ -48,19 +54,23 @@ interface Props {
   /** Why gauges are missing or stale, or null while the feeds are fine. */
   gaugeNotice?: string | null
   onOpenHref: (hash: string) => void
+  /** The News tab's stories, for those that name this event's locality. */
+  stories: NewsStory[]
+  /** Switches the map to the state's aerial photos. */
+  onShowAerial?: () => void
 }
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
-export function EventDetail({ event, cameras, now, onBack, onOpenCamera, watched, onToggleWatch, gauges, gaugeNotice, onOpenHref }: Props) {
+export function EventDetail({ event, cameras, now, onBack, onOpenCamera, watched, onToggleWatch, gauges, gaugeNotice, onOpenHref, stories, onShowAerial }: Props) {
   const p = event.properties
-  const meta = typeMeta(p.event_type)
   const pr = priorityBadge(p.event_priority)
   const impact = p.impact
   const r = p.road_summary
   const d = p.duration
 
   const anchor = useMemo(() => eventAnchor(event), [event])
+  const inNews = useMemo(() => storiesAtEvent(event, stories), [event, stories])
   const nearby = useMemo(() => {
     const a = anchor
     if (!a) return []
@@ -117,14 +127,18 @@ export function EventDetail({ event, cameras, now, onBack, onOpenCamera, watched
               </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              <Badge variant={meta.badge}>
+              <TypeBadge type={p.event_type}>
                 {[p.event_type, clean(p.event_subtype), clean(p.event_due_to)].filter(Boolean).join(' · ')}
-              </Badge>
+              </TypeBadge>
               <Badge variant={pr.variant} appearance={pr.appearance}>
                 {p.event_priority} priority
               </Badge>
               {p.status === 'Reopened' && <Badge variant="success">Reopened</Badge>}
             </div>
+            <p className="sheet-meta m-0">
+              QLDTraffic · event {p.id}
+              {anchor && <> · {latLngText(anchor)}</>}
+            </p>
           </header>
 
           {isClosure(event) && (
@@ -169,6 +183,8 @@ export function EventDetail({ event, cameras, now, onBack, onOpenCamera, watched
               description={clean(p.advice)!}
             />
           )}
+
+          {anchor && <ClosestLook key={p.id} position={anchor} place={eventTitle(event)} now={now} onShowOnMap={onShowAerial} />}
 
           <Section title="Impact">
             <Facts
@@ -242,6 +258,8 @@ export function EventDetail({ event, cameras, now, onBack, onOpenCamera, watched
               ]}
             />
           </Section>
+
+          <StoriesNamingPlace stories={inNews} place={p.road_summary?.locality ?? ''} now={now} onOpenHref={onOpenHref} />
 
           {nearby.length > 0 && (
             <Section title="Nearby cameras">

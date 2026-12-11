@@ -2,24 +2,21 @@ import { CalendarDotsIcon, WarningIcon, WavesIcon, type Icon } from '@phosphor-i
 import { CrashIcon, QueueIcon, WorkerIcon } from '../components/icons/roadGlyphs'
 import type { EventPriority, EventType } from '../api/types'
 
-type BadgeVariant = 'red' | 'orange' | 'warning' | 'blue' | 'purple' | 'teal'
-
 export interface EventTypeMeta {
   type: EventType
   label: string
   /** Map colour; chosen to read on both light and dark basemaps. */
   color: string
-  badge: BadgeVariant
   icon: Icon
 }
 
 export const EVENT_TYPES: EventTypeMeta[] = [
-  { type: 'Crash', label: 'Crashes', color: '#dc2626', badge: 'red', icon: CrashIcon },
-  { type: 'Hazard', label: 'Hazards', color: '#ea580c', badge: 'orange', icon: WarningIcon },
-  { type: 'Flooding', label: 'Flooding', color: '#2563eb', badge: 'blue', icon: WavesIcon },
-  { type: 'Congestion', label: 'Congestion', color: '#9333ea', badge: 'purple', icon: QueueIcon },
-  { type: 'Roadworks', label: 'Roadworks', color: '#ca8a04', badge: 'warning', icon: WorkerIcon },
-  { type: 'Special event', label: 'Special events', color: '#0d9488', badge: 'teal', icon: CalendarDotsIcon },
+  { type: 'Crash', label: 'Crashes', color: '#dc2626', icon: CrashIcon },
+  { type: 'Hazard', label: 'Hazards', color: '#ea580c', icon: WarningIcon },
+  { type: 'Flooding', label: 'Flooding', color: '#2563eb', icon: WavesIcon },
+  { type: 'Congestion', label: 'Congestion', color: '#9333ea', icon: QueueIcon },
+  { type: 'Roadworks', label: 'Roadworks', color: '#ca8a04', icon: WorkerIcon },
+  { type: 'Special event', label: 'Special events', color: '#0d9488', icon: CalendarDotsIcon },
 ]
 
 const BY_TYPE = new Map(EVENT_TYPES.map((m) => [m.type, m]))

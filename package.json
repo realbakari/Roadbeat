@@ -48,6 +48,7 @@
     "maplibre-gl": "^6.14.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "satellite.js": "^5.0.0",
     "web-push": "^3.6.7",
     "zod": "^4.6.7"
   },
