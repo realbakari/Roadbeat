@@ -247,7 +247,7 @@ function Lines({
         <ModeChips value={mode} onChange={setMode} />
       </div>
       {list.length ? <Status lines={list} onOpen={onOpen} /> : <NoResults what="lines" query={q} onClear={() => (setQ(''), setMode('all'))} hint="Search by line name or number, or show every mode." />}
-      <section className="mx-4 grid gap-2 rounded-lg bg-kumo-recessed p-3">
+      <section className="mx-4 grid gap-2 border-t border-kumo-line pt-4">
         <Text bold>Network maps</Text>
         <Text size="sm" variant="secondary">
           See every train, tram and ferry line with its stations on the map; tap a station for its departures.
@@ -292,14 +292,14 @@ function Status({ lines, onOpen }: { lines: TransitLine[]; onOpen: (l: TransitLi
                 {disrupted ? `${disrupted} of ${list.length} affected` : 'All running normally'}
               </Text>
             </div>
-            <ul className="divide-y divide-kumo-line overflow-hidden rounded-lg ring ring-kumo-line">
+            <ul className="-mx-4 min-w-0 divide-y divide-kumo-line border-y border-kumo-line">
               {list.map((l) => (
                 // Translink gives some routes the same name (141 and 142 are both "Browns Plains - City Rocket"); each has its own timetable link.
                 <li key={l.link}>
                   <button
                     type="button"
                     onClick={() => onOpen(l)}
-                    className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-kumo-tint"
+                    className="flex w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-kumo-tint"
                   >
                     <span className="min-w-0 truncate text-sm">{lineTitle(l)}</span>
                     <Badge variant={statusBadge(l.status)} appearance="dot">

@@ -286,8 +286,6 @@ export function EventList({
         <span className="flex min-w-0 items-center gap-2">
           <Tabs
             size="sm"
-            // Touch screens make every tab 36px tall (index.css), so the track grows to hold them.
-            listClassName="pointer-coarse:h-10"
             value={filters.when}
             onValueChange={(v) => set('when', v as When)}
             tabs={[

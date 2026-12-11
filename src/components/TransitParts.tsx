@@ -10,12 +10,12 @@ import { brisbaneDayDateTime as when } from '../lib/aest'
 export function AlertCards({ alerts, onOpen }: { alerts: TransitAlert[]; onOpen: (a: TransitAlert) => void }) {
   const now = useNow(60_000)
   return (
-    <ul className="divide-y divide-kumo-line overflow-hidden rounded-lg ring ring-kumo-line">
+    <ul className="-mx-4 min-w-0 divide-y divide-kumo-line border-y border-kumo-line">
       {alerts.map((a) => {
         const next = alertActive(a, now) ? null : alertNextStart(a, now)
         return (
           <li key={a.id}>
-            <button type="button" onClick={() => onOpen(a)} className="grid w-full gap-1 px-3 py-2.5 text-left hover:bg-kumo-tint">
+            <button type="button" onClick={() => onOpen(a)} className="grid w-full gap-1 px-4 py-2.5 text-left hover:bg-kumo-tint">
               <Text bold>{a.header}</Text>
               <div className="flex flex-wrap items-center gap-1.5">
                 <Badge variant="outline">{a.effect}</Badge>

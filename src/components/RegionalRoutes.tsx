@@ -14,13 +14,13 @@ const MODE_ICON: Record<string, Icon> = { train: TrainIcon, bus: BusIcon, ferry:
 /** Routes as rows that open their route page, each with its number badge and official name. */
 export function RouteRows({ routes, showRegion, onNavigate }: { routes: RegionRoute[]; showRegion?: boolean; onNavigate: (hash: string) => void }) {
   return (
-    <ul className="divide-y divide-kumo-line overflow-hidden rounded-lg ring ring-kumo-line">
+    <ul className="-mx-4 min-w-0 divide-y divide-kumo-line border-y border-kumo-line">
       {routes.map((r) => (
         <li key={r.region + r.code}>
           <button
             type="button"
             onClick={() => onNavigate(routeHref(r.region, r.code))}
-            className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-kumo-tint"
+            className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-kumo-tint"
           >
             <RouteBadge r={r} />
             <span className="min-w-0 flex-1 truncate text-sm">

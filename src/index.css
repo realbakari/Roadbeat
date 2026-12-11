@@ -236,6 +236,10 @@ body {
   [data-kumo-component="Button"][class*="size-"] {
     min-width: 36px;
   }
+  /* A segmented track grows to hold the taller tabs, or small ones are cut off. Kumo's underline tabs (border-b) already fit. */
+  .kumo-tabs-list:not(.border-b) {
+    height: auto;
+  }
   .maplibregl-ctrl-group button {
     width: 36px;
     height: 36px;

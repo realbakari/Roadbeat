@@ -40,15 +40,15 @@ export function TransitMapsDirectory() {
         {q && <InputGroup.Button variant="ghost" shape="square" aria-label="Clear search" icon={<XIcon />} onClick={() => setQ('')} />}
       </InputGroup>
       {regions.length ? (
-        <div className="divide-y divide-kumo-line overflow-hidden rounded-lg bg-kumo-base ring ring-kumo-line">
+        <div className="-mx-4 min-w-0 divide-y divide-kumo-line border-y border-kumo-line">
           {regions.map((r, i) => (
             <details key={r.region} open={!!needle || i === 0} className="group">
-              <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 hover:bg-kumo-tint [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2 hover:bg-kumo-tint [&::-webkit-details-marker]:hidden">
                 <CaretRightIcon size={12} weight="bold" className="shrink-0 text-kumo-subtle transition-transform group-open:rotate-90" />
                 <span className="flex-1 font-medium">{r.region}</span>
                 <span className="text-xs text-kumo-subtle tabular-nums">{r.groups.reduce((k, g) => k + g.maps.length, 0)}</span>
               </summary>
-              <div className="grid gap-3 px-3 pt-1 pb-3">
+              <div className="grid gap-3 px-4 pt-1 pb-3">
                 {r.groups.map((g) => (
                   <div key={g.title} className="grid gap-1">
                     <Text size="xs" variant="secondary" bold>

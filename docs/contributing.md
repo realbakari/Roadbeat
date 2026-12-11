@@ -52,6 +52,7 @@ Keep lists calm, so what matters stands out:
 
 - In a list and in the header's counts, colour sits on shapes (the type tile, a badge, a status icon), not on running text or numbers. A closure line in a card is strong text after the red no-entry sign. A header count gets a ring only while it filters the list.
 - A summary above a list (hazard warnings, fires, council works, My places) is a plain row with a divider, like the list's own rows, not a boxed card. Its expanded items sit on the sunken `bg-kumo-recessed` surface, so they read as nested.
+- A list of rows inside a padded page runs to the panel's edges with hairlines above, below and between (`-mx-4 min-w-0 divide-y divide-kumo-line border-y border-kumo-line`, rows `px-4`), not inside a rounded box. Keep `min-w-0`, or a long truncated row widens the page. A note that points elsewhere, such as Translink's journey planner, sits under a hairline (`border-t pt-4`), not in a grey box. Rounded boxes are for things that stand on their own, such as a saved trip or a journey result.
 - A prompt to set something up can be hidden, and the More menu brings it back. My commute's hidden state is kept in this browser.
 - A list's filters live behind its Filters button. The filters in use show above the list as chips that remove themselves when pressed, with Clear all. The road events list keeps Happening now and Upcoming beside the sort, in the row that stays pinned while scrolling.
 

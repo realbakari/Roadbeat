@@ -97,7 +97,7 @@ export function StopRow({
       <button
         type="button"
         onClick={() => onNavigate(stopHref(stop.region, stop.id))}
-        className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-kumo-tint"
+        className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-kumo-tint"
       >
         <I size={18} weight="fill" className="shrink-0 text-kumo-subtle" />
         <span className="grid min-w-0 flex-1 gap-1">
@@ -193,7 +193,7 @@ export function TransitSearch({
                     <button
                       type="button"
                       onClick={() => onNavigate(`transit/line/${lineSlug(l)}`)}
-                      className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-kumo-tint"
+                      className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-kumo-tint"
                     >
                       <I size={18} weight="fill" className="shrink-0 text-kumo-subtle" />
                       <span className="min-w-0 flex-1 truncate text-sm">{lineTitle(l)}</span>
@@ -241,7 +241,7 @@ function ResultGroup({ title, children }: { title: string; children: React.React
       <Text size="xs" variant="secondary" bold>
         {title}
       </Text>
-      <ul className="divide-y divide-kumo-line overflow-hidden rounded-lg ring ring-kumo-line">{children}</ul>
+      <ul className="-mx-4 min-w-0 divide-y divide-kumo-line border-y border-kumo-line">{children}</ul>
     </section>
   )
 }
@@ -335,7 +335,7 @@ export function DeparturesHome({
         ) : !stops ? (
           <Loader size="sm" />
         ) : (
-          <ul className="divide-y divide-kumo-line overflow-hidden rounded-lg ring ring-kumo-line">
+          <ul className="-mx-4 min-w-0 divide-y divide-kumo-line border-y border-kumo-line">
             {saved.map((x) => {
               const s = stops.get(x.region as TransitRegion, x.id)
               return s ? (
@@ -356,7 +356,7 @@ export function DeparturesHome({
             </button>
           }
         >
-          <ul className="divide-y divide-kumo-line overflow-hidden rounded-lg ring ring-kumo-line">
+          <ul className="-mx-4 min-w-0 divide-y divide-kumo-line border-y border-kumo-line">
             {recent.map((x) => {
               const s = stops.get(x.region, x.id)
               return s ? (
@@ -377,7 +377,7 @@ export function DeparturesHome({
           !nearby ? (
             <Loader size="sm" />
           ) : nearby.length ? (
-            <ul className="divide-y divide-kumo-line overflow-hidden rounded-lg ring ring-kumo-line">
+            <ul className="-mx-4 min-w-0 divide-y divide-kumo-line border-y border-kumo-line">
               {nearby.map(({ s, km }) => (
                 <StopRow
                   key={s.region + s.id}
@@ -419,7 +419,7 @@ export function DeparturesHome({
         )}
       </Section>
 
-      <section className="grid gap-2 rounded-lg bg-kumo-recessed p-3">
+      <section className="grid gap-2 border-t border-kumo-line pt-4">
         <Text bold>Going somewhere?</Text>
         <Text size="sm" variant="secondary">
           Open a stop for its next departures and full timetable, or plan a door-to-door trip in Translink's journey planner.
